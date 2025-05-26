@@ -16,7 +16,8 @@ export function PaymentProcessing({ onComplete }: PaymentProcessingProps) {
       setProgress((prev) => {
         if (prev >= 100) {
           clearInterval(timer);
-          onComplete();
+          // Defer the onComplete call to the next event loop tick
+          setTimeout(onComplete, 0); 
           return 100;
         }
         return prev + 20; // Simulate 5 seconds (100 / 20 = 5 intervals)
