@@ -16,7 +16,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { LanguageToggle } from './LanguageToggle'; // Import the new component
+import { LanguageToggle } from './LanguageToggle';
+import { ThemeToggle } from './ThemeToggle'; // Import the new component
 
 
 export function Header() {
@@ -37,15 +38,12 @@ export function Header() {
             setUserName(profile.name);
           } catch (error) {
             console.error("Failed to parse user profile from localStorage", error);
-            // Clear potentially corrupted data and log out
             localStorage.removeItem('magicmug-user');
             localStorage.removeItem('magicmug-isLoggedIn');
             setIsLoggedIn(false);
             setUserName(null);
           }
         } else {
-          // If loggedInStatus is true but no user data, something is inconsistent.
-          // Treat as logged out to be safe.
           setIsLoggedIn(false);
           setUserName(null);
           localStorage.removeItem('magicmug-isLoggedIn');
@@ -55,9 +53,8 @@ export function Header() {
       }
     };
 
-    updateAuthState(); // Initial check on mount
+    updateAuthState(); 
 
-    // Listener for storage events (e.g., login/logout in another tab)
     const handleStorageChange = (event: StorageEvent) => {
       if (event.key === 'magicmug-isLoggedIn' || event.key === 'magicmug-user') {
         updateAuthState();
@@ -65,7 +62,6 @@ export function Header() {
     };
     window.addEventListener('storage', handleStorageChange);
     
-    // Listener for tab focus (in case localStorage was changed and event didn't fire)
     window.addEventListener('focus', updateAuthState); 
 
     return () => {
@@ -80,7 +76,6 @@ export function Header() {
     setIsLoggedIn(false);
     setUserName(null);
     router.push('/auth');
-    // Dispatch a storage event to ensure other tabs/components update
     window.dispatchEvent(new StorageEvent('storage', {
       key: 'magicmug-isLoggedIn', 
       oldValue: 'true',
@@ -96,7 +91,7 @@ export function Header() {
           <Coffee size={28} />
           <span>Magic Mug</span>
         </Link>
-        <nav className="flex items-center gap-2 sm:gap-4">
+        <nav className="flex items-center gap-1 sm:gap-2"> {/* Reduced gap slightly for more toggles */}
           {isLoggedIn && (
             <>
               <Link href="/menu" legacyBehavior passHref>
@@ -115,6 +110,7 @@ export function Header() {
             </>
           )}
           
+          <ThemeToggle />
           <LanguageToggle /> 
 
           {isLoggedIn ? (
