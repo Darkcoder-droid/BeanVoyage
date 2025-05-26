@@ -28,7 +28,6 @@ export default function MenuPage() {
     setError(null);
     setSuggestions(null); // Clear previous suggestions
 
-    // This check is a safeguard; the primary gating for personalized is in the calling useEffect.
     if (preference === 'personalized' && !(localStorage.getItem('magicmug-isLoggedIn') === 'true')) {
       setError("Please log in to view personalized suggestions based on your allergies.");
       setIsLoading(false);
@@ -43,14 +42,20 @@ export default function MenuPage() {
       setSuggestions(result);
     } catch (err) {
       console.error("Error fetching menu suggestions:", err);
-      setError("Sorry, we couldn't fetch menu suggestions at this time. Please try again later.");
+      let detailedMessage = "Sorry, we couldn't fetch menu suggestions at this time. Please try again later.";
+      if (err instanceof Error && err.message) {
+        // Append a snippet of the actual error message for more debugging info on the UI.
+        const messageSnippet = err.message.substring(0, 120); // Keep it reasonably concise
+        detailedMessage += ` (Details: ${messageSnippet}${err.message.length > 120 ? '...' : ''})`;
+      }
+      detailedMessage += " Please also check the browser console for more technical details.";
+      setError(detailedMessage);
     } finally {
       setIsLoading(false);
     }
-  }, []); // suggestMenuItems is an import, assumed stable. State setters are stable.
+  }, []); 
 
   useEffect(() => {
-    // Always read fresh values from localStorage when this effect runs.
     const storedUser = localStorage.getItem('magicmug-user');
     const isLoggedIn = localStorage.getItem('magicmug-isLoggedIn') === 'true';
 
@@ -60,23 +65,19 @@ export default function MenuPage() {
     if (isLoggedIn && storedUser) {
       try {
         currentLocalProfile = JSON.parse(storedUser) as UserProfile;
-        setUserProfile(currentLocalProfile); // Update React state for UI elements that depend on it
+        setUserProfile(currentLocalProfile); 
         currentLocalAllergies = currentLocalProfile?.allergies || [];
       } catch (e) {
         console.error("Failed to parse user profile from localStorage on menu page", e);
-        setUserProfile(null); // Clear React state
-        // If profile is corrupt, effectively log out by clearing localStorage items
+        setUserProfile(null); 
         localStorage.removeItem('magicmug-isLoggedIn');
         localStorage.removeItem('magicmug-user');
-        // The logic below will then correctly identify the user as not logged in.
       }
     } else {
-      setUserProfile(null); // Clear React state if not logged in
+      setUserProfile(null); 
     }
 
-    // Make the decision to fetch or show an error based on the fresh localStorage status
     if (dietaryPreference === 'personalized') {
-      // Re-check isLoggedIn from localStorage here in case it was cleared due to corruption above
       const freshIsLoggedInForDecision = localStorage.getItem('magicmug-isLoggedIn') === 'true';
       if (freshIsLoggedInForDecision && currentLocalProfile) {
         fetchSuggestions(currentLocalAllergies, dietaryPreference);
@@ -85,8 +86,7 @@ export default function MenuPage() {
         setIsLoading(false);
         setSuggestions(null);
       }
-    } else { // 'vegan' or 'normal'
-      // For vegan/normal, currentLocalAllergies will be [] if not logged in or profile was corrupt.
+    } else { 
       fetchSuggestions(currentLocalAllergies, dietaryPreference);
     }
   }, [dietaryPreference, fetchSuggestions]);
@@ -98,7 +98,6 @@ export default function MenuPage() {
 
   const getPreferenceDescription = () => {
     if (dietaryPreference === 'personalized') {
-      // Use the userProfile state here, which is updated by the useEffect
       if (userProfile && localStorage.getItem('magicmug-isLoggedIn') === 'true') {
          if (userProfile.allergies && userProfile.allergies.length > 0) {
             return `Based on your allergies: ${userProfile.allergies.join(', ')}`;
@@ -137,7 +136,7 @@ export default function MenuPage() {
          <p className="text-md text-muted-foreground mt-3">{getPreferenceDescription()}</p>
          {error && (
             <Alert variant="destructive" className="mt-4">
-                <AlertTitle>Notice</AlertTitle>
+                <AlertTitle>Error Fetching Suggestions</AlertTitle>
                 <AlertDescription>
                 {error}
                 {(error.includes("log in") || error.includes("Login")) && (
@@ -224,3 +223,4 @@ function CardSkeleton() {
     </div>
   );
 }
+

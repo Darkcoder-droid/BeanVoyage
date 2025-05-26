@@ -86,7 +86,17 @@ const suggestMenuItemsFlow = ai.defineFlow(
     outputSchema: SuggestMenuItemsOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
-    return output!;
+    const result = await prompt(input);
+    const output = result.output; // Explicitly access the output property
+
+    if (output === undefined || output === null) {
+      // This means the model call might have succeeded but no valid structured output was found or it was filtered.
+      // Genkit's schema validation might also throw an error before this point if the format is wrong,
+      // which would also be caught by the client.
+      console.error('AI model failed to generate valid menu suggestions output or output was empty/filtered.');
+      throw new Error('The AI model did not return any valid suggestions. This could be due to safety filters or other issues.');
+    }
+    return output;
   }
 );
+
