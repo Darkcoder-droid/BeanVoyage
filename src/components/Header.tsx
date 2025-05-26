@@ -17,7 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { LanguageToggle } from './LanguageToggle';
-import { ThemeToggle } from './ThemeToggle'; // Import the new component
+import { ThemeToggle } from './ThemeToggle';
 
 
 export function Header() {
@@ -28,32 +28,41 @@ export function Header() {
 
   useEffect(() => {
     const updateAuthState = () => {
-      const loggedInStatus = localStorage.getItem('magicmug-isLoggedIn') === 'true';
-      setIsLoggedIn(loggedInStatus);
-      if (loggedInStatus) {
+      const currentIsLoggedInStorage = localStorage.getItem('magicmug-isLoggedIn') === 'true';
+      let determinedIsLoggedIn = currentIsLoggedInStorage;
+      let determinedUserName: string | null = null;
+
+      if (currentIsLoggedInStorage) {
         const storedUser = localStorage.getItem('magicmug-user');
         if (storedUser) {
           try {
             const profile: UserProfile = JSON.parse(storedUser);
-            setUserName(profile.name);
+            determinedUserName = profile.name;
+            // determinedIsLoggedIn remains true
           } catch (error) {
-            console.error("Failed to parse user profile from localStorage", error);
+            console.error("Failed to parse user profile from localStorage in Header", error);
             localStorage.removeItem('magicmug-user');
             localStorage.removeItem('magicmug-isLoggedIn');
-            setIsLoggedIn(false);
-            setUserName(null);
+            determinedIsLoggedIn = false; // Mark as logged out due to error
+            determinedUserName = null;
           }
         } else {
-          setIsLoggedIn(false);
-          setUserName(null);
-          localStorage.removeItem('magicmug-isLoggedIn');
+          // 'magicmug-isLoggedIn' is 'true', but no 'magicmug-user'. This is an inconsistent state.
+          localStorage.removeItem('magicmug-isLoggedIn'); // Clean up inconsistent state
+          determinedIsLoggedIn = false; // Force logout
+          determinedUserName = null;
         }
       } else {
-        setUserName(null);
+        // currentIsLoggedInStorage is false, so user is not logged in
+        determinedIsLoggedIn = false;
+        determinedUserName = null;
       }
+
+      setIsLoggedIn(determinedIsLoggedIn);
+      setUserName(determinedUserName);
     };
 
-    updateAuthState(); 
+    updateAuthState(); // Initial check
 
     const handleStorageChange = (event: StorageEvent) => {
       if (event.key === 'magicmug-isLoggedIn' || event.key === 'magicmug-user') {
@@ -62,6 +71,7 @@ export function Header() {
     };
     window.addEventListener('storage', handleStorageChange);
     
+    // Re-check auth state when the window gains focus, useful for tab switching
     window.addEventListener('focus', updateAuthState); 
 
     return () => {
@@ -76,6 +86,7 @@ export function Header() {
     setIsLoggedIn(false);
     setUserName(null);
     router.push('/auth');
+    // Dispatch storage event so other tabs/components also react to logout
     window.dispatchEvent(new StorageEvent('storage', {
       key: 'magicmug-isLoggedIn', 
       oldValue: 'true',
@@ -91,7 +102,7 @@ export function Header() {
           <Coffee size={28} />
           <span>Magic Mug</span>
         </Link>
-        <nav className="flex items-center gap-1 sm:gap-2"> {/* Reduced gap slightly for more toggles */}
+        <nav className="flex items-center gap-1 sm:gap-2">
           {isLoggedIn && (
             <>
               <Link href="/menu" legacyBehavior passHref>
