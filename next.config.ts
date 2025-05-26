@@ -46,6 +46,12 @@ const nextConfig: NextConfig = {
         hostname: 'starbucks.co.in',
         port: '',
         pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'www.allrecipes.com',
+        port: '',
+        pathname: '/**',
       }
     ],
   },
