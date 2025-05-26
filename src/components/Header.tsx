@@ -29,34 +29,29 @@ export function Header() {
   useEffect(() => {
     const updateAuthState = () => {
       const currentIsLoggedInStorage = localStorage.getItem('magicmug-isLoggedIn') === 'true';
-      let determinedIsLoggedIn = currentIsLoggedInStorage;
+      let determinedIsLoggedIn = false; // Default to false
       let determinedUserName: string | null = null;
 
-      if (currentIsLoggedInStorage) {
+      if (currentIsLoggedInStorage) { // Only proceed if 'magicmug-isLoggedIn' is 'true'
         const storedUser = localStorage.getItem('magicmug-user');
-        if (storedUser) {
+        if (storedUser) { // And 'magicmug-user' exists
           try {
             const profile: UserProfile = JSON.parse(storedUser);
             determinedUserName = profile.name;
-            // determinedIsLoggedIn remains true
+            determinedIsLoggedIn = true; // Both conditions met
           } catch (error) {
             console.error("Failed to parse user profile from localStorage in Header", error);
-            localStorage.removeItem('magicmug-user');
-            localStorage.removeItem('magicmug-isLoggedIn');
-            determinedIsLoggedIn = false; // Mark as logged out due to error
-            determinedUserName = null;
+            localStorage.removeItem('magicmug-user');     // Clean up on error
+            localStorage.removeItem('magicmug-isLoggedIn'); // Clean up on error
+            // determinedIsLoggedIn remains false, determinedUserName remains null
           }
         } else {
-          // 'magicmug-isLoggedIn' is 'true', but no 'magicmug-user'. This is an inconsistent state.
-          localStorage.removeItem('magicmug-isLoggedIn'); // Clean up inconsistent state
-          determinedIsLoggedIn = false; // Force logout
-          determinedUserName = null;
+          // 'magicmug-isLoggedIn' is 'true', but no 'magicmug-user'. Inconsistent state.
+          localStorage.removeItem('magicmug-isLoggedIn'); // Clean up inconsistent 'isLoggedIn' flag
+          // determinedIsLoggedIn remains false, determinedUserName remains null
         }
-      } else {
-        // currentIsLoggedInStorage is false, so user is not logged in
-        determinedIsLoggedIn = false;
-        determinedUserName = null;
       }
+      // If currentIsLoggedInStorage was false, determinedIsLoggedIn and determinedUserName stay as their initial (false/null)
 
       setIsLoggedIn(determinedIsLoggedIn);
       setUserName(determinedUserName);
@@ -81,18 +76,27 @@ export function Header() {
   }, []); 
 
   const handleLogout = () => {
+    const oldUserName = userName; // Capture for storage event
     localStorage.removeItem('magicmug-isLoggedIn');
     localStorage.removeItem('magicmug-user');
-    setIsLoggedIn(false);
-    setUserName(null);
-    router.push('/auth');
-    // Dispatch storage event so other tabs/components also react to logout
+    setIsLoggedIn(false); // Explicitly update state
+    setUserName(null);   // Explicitly update state
+    
+    // Dispatch storage events so other tabs/components also react to logout
     window.dispatchEvent(new StorageEvent('storage', {
       key: 'magicmug-isLoggedIn', 
-      oldValue: 'true',
+      oldValue: 'true', // Assuming it was true before logout
       newValue: null,
       storageArea: localStorage,
     }));
+    window.dispatchEvent(new StorageEvent('storage', {
+      key: 'magicmug-user',
+      oldValue: oldUserName, 
+      newValue: null,
+      storageArea: localStorage,
+    }));
+
+    router.push('/auth'); // Navigate after state updates and event dispatches
   };
 
   return (
