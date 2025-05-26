@@ -25,59 +25,59 @@ export function Header() {
   const [userName, setUserName] = useState<string | null>(null);
 
   useEffect(() => {
-    const loggedInStatus = localStorage.getItem('magicmug-isLoggedIn') === 'true';
-    setIsLoggedIn(loggedInStatus);
-    if (loggedInStatus) {
-      const storedUser = localStorage.getItem('magicmug-user');
-      if (storedUser) {
-        const profile: UserProfile = JSON.parse(storedUser);
-        setUserName(profile.name);
-      }
-    } else {
-      setUserName(null);
-    }
-  }, []); // Runs on mount and when client-side navigation might occur
-
-  // Listen to storage changes to update header dynamically (e.g., after login/logout)
-  useEffect(() => {
-    const handleStorageChange = () => {
+    const updateAuthState = () => {
       const loggedInStatus = localStorage.getItem('magicmug-isLoggedIn') === 'true';
       setIsLoggedIn(loggedInStatus);
       if (loggedInStatus) {
         const storedUser = localStorage.getItem('magicmug-user');
         if (storedUser) {
-          const profile: UserProfile = JSON.parse(storedUser);
-          setUserName(profile.name);
+          try {
+            const profile: UserProfile = JSON.parse(storedUser);
+            setUserName(profile.name);
+          } catch (error) {
+            console.error("Failed to parse user profile from localStorage", error);
+            // Clear potentially corrupted data and log out
+            localStorage.removeItem('magicmug-user');
+            localStorage.removeItem('magicmug-isLoggedIn');
+            setIsLoggedIn(false);
+            setUserName(null);
+          }
+        } else {
+          // If loggedInStatus is true but no user data, something is inconsistent.
+          // Treat as logged out to be safe.
+          setIsLoggedIn(false);
+          setUserName(null);
+          localStorage.removeItem('magicmug-isLoggedIn');
         }
       } else {
         setUserName(null);
       }
     };
 
-    window.addEventListener('storage', handleStorageChange);
-    // Also check on focus in case login happened in another tab
-    window.addEventListener('focus', handleStorageChange); 
-    
-    // Initial check in case of direct navigation or refresh
-    handleStorageChange();
+    updateAuthState(); // Initial check on mount
 
+    window.addEventListener('storage', updateAuthState); // Listen for changes in other tabs
+    window.addEventListener('focus', updateAuthState); // Listen for changes when tab regains focus
 
     return () => {
-      window.removeEventListener('storage', handleStorageChange);
-      window.removeEventListener('focus', handleStorageChange);
+      window.removeEventListener('storage', updateAuthState);
+      window.removeEventListener('focus', updateAuthState);
     };
-  }, []);
-
+  }, []); // Empty dependency array ensures this effect runs once on mount for setup
 
   const handleLogout = () => {
     localStorage.removeItem('magicmug-isLoggedIn');
     localStorage.removeItem('magicmug-user');
-    // localStorage.removeItem('magicmug-cart'); // Cart can persist optionally
     setIsLoggedIn(false);
     setUserName(null);
     router.push('/auth');
-    // Manually trigger a storage event for other tabs or components listening
-    window.dispatchEvent(new Event("storage"));
+    // Dispatch a storage event to ensure other tabs/components update
+    window.dispatchEvent(new StorageEvent('storage', {
+      key: 'magicmug-isLoggedIn', // Simulate a change to this key
+      oldValue: 'true',
+      newValue: null,
+      storageArea: localStorage,
+    }));
   };
 
   return (
@@ -88,25 +88,30 @@ export function Header() {
           <span>Magic Mug</span>
         </Link>
         <nav className="flex items-center gap-4">
-          <Link href="/menu" legacyBehavior passHref>
-            <Button variant="ghost">Menu</Button>
-          </Link>
-          <Link href="/cart" legacyBehavior passHref>
-            <Button variant="ghost" className="relative">
-              <ShoppingCart size={24} />
-              {totalItems > 0 && (
-                <span className="absolute -top-2 -right-2 bg-accent text-accent-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
-                  {totalItems}
-                </span>
-              )}
-            </Button>
-          </Link>
+          {isLoggedIn && (
+            <>
+              <Link href="/menu" legacyBehavior passHref>
+                <Button variant="ghost">Menu</Button>
+              </Link>
+              <Link href="/cart" legacyBehavior passHref>
+                <Button variant="ghost" className="relative">
+                  <ShoppingCart size={24} />
+                  {totalItems > 0 && (
+                    <span className="absolute -top-2 -right-2 bg-accent text-accent-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                      {totalItems}
+                    </span>
+                  )}
+                </Button>
+              </Link>
+            </>
+          )}
+          
           {isLoggedIn ? (
              <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="flex items-center gap-2">
                   <UserCircle size={24} />
-                  <span className="hidden sm:inline">Hey, {userName ? userName.split(' ')[0] : 'User'}!</span>
+                  {userName && <span className="hidden sm:inline">Hey, {userName.split(' ')[0]}!</span>}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
