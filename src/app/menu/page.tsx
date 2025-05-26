@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { suggestMenuItems, type SuggestMenuItemsOutput } from '@/ai/flows/allergy-based-suggestions';
 import type { UserProfile } from '@/lib/types';
 import { MenuItemCard } from '@/components/menu/MenuItemCard';
@@ -23,35 +23,13 @@ export default function MenuPage() {
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [dietaryPreference, setDietaryPreference] = useState<DietaryPreference>('personalized');
 
-  useEffect(() => {
-    const storedUser = localStorage.getItem('magicmug-user');
-    const isLoggedIn = localStorage.getItem('magicmug-isLoggedIn') === 'true';
-
-    let currentAllergies: string[] = [];
-
-    if (isLoggedIn && storedUser) {
-      const profile: UserProfile = JSON.parse(storedUser);
-      setUserProfile(profile);
-      currentAllergies = profile.allergies || [];
-    } else if (dietaryPreference === 'personalized') {
-       // If personalized is selected but not logged in, guide to login for personalized.
-      setError("Please log in to get personalized menu suggestions based on your allergies.");
-      setIsLoading(false);
-      setSuggestions(null); // Clear previous suggestions if any
-      return;
-    }
-    // For 'vegan' or 'normal', we can proceed without full profile, allergies will be empty if not logged in.
-    fetchSuggestions(currentAllergies, dietaryPreference);
-
-  }, [dietaryPreference]); // Re-fetch when dietaryPreference changes or on initial load related to login state.
-
-  const fetchSuggestions = async (allergies: string[], preference: DietaryPreference) => {
+  const fetchSuggestions = useCallback(async (allergies: string[], preference: DietaryPreference) => {
     setIsLoading(true);
     setError(null);
     setSuggestions(null); // Clear previous suggestions
 
-    // If 'personalized' is chosen but user isn't logged in (no allergies known client-side)
-    if (preference === 'personalized' && (!userProfile || !localStorage.getItem('magicmug-isLoggedIn'))) {
+    // This check is a safeguard; the primary gating for personalized is in the calling useEffect.
+    if (preference === 'personalized' && !(localStorage.getItem('magicmug-isLoggedIn') === 'true')) {
       setError("Please log in to view personalized suggestions based on your allergies.");
       setIsLoading(false);
       return;
@@ -69,27 +47,70 @@ export default function MenuPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []); // suggestMenuItems is an import, assumed stable. State setters are stable.
+
+  useEffect(() => {
+    // Always read fresh values from localStorage when this effect runs.
+    const storedUser = localStorage.getItem('magicmug-user');
+    const isLoggedIn = localStorage.getItem('magicmug-isLoggedIn') === 'true';
+
+    let currentLocalProfile: UserProfile | null = null;
+    let currentLocalAllergies: string[] = [];
+
+    if (isLoggedIn && storedUser) {
+      try {
+        currentLocalProfile = JSON.parse(storedUser) as UserProfile;
+        setUserProfile(currentLocalProfile); // Update React state for UI elements that depend on it
+        currentLocalAllergies = currentLocalProfile?.allergies || [];
+      } catch (e) {
+        console.error("Failed to parse user profile from localStorage on menu page", e);
+        setUserProfile(null); // Clear React state
+        // If profile is corrupt, effectively log out by clearing localStorage items
+        localStorage.removeItem('magicmug-isLoggedIn');
+        localStorage.removeItem('magicmug-user');
+        // The logic below will then correctly identify the user as not logged in.
+      }
+    } else {
+      setUserProfile(null); // Clear React state if not logged in
+    }
+
+    // Make the decision to fetch or show an error based on the fresh localStorage status
+    if (dietaryPreference === 'personalized') {
+      // Re-check isLoggedIn from localStorage here in case it was cleared due to corruption above
+      const freshIsLoggedInForDecision = localStorage.getItem('magicmug-isLoggedIn') === 'true';
+      if (freshIsLoggedInForDecision && currentLocalProfile) {
+        fetchSuggestions(currentLocalAllergies, dietaryPreference);
+      } else {
+        setError("Please log in to get personalized menu suggestions based on your allergies.");
+        setIsLoading(false);
+        setSuggestions(null);
+      }
+    } else { // 'vegan' or 'normal'
+      // For vegan/normal, currentLocalAllergies will be [] if not logged in or profile was corrupt.
+      fetchSuggestions(currentLocalAllergies, dietaryPreference);
+    }
+  }, [dietaryPreference, fetchSuggestions]);
 
   const handlePreferenceChange = (value: string) => {
-     // Ensure the value is one of the allowed DietaryPreference types
     const newPreference = value as DietaryPreference;
     setDietaryPreference(newPreference);
-    // The useEffect listening to dietaryPreference will trigger fetchSuggestions
   };
 
   const getPreferenceDescription = () => {
     if (dietaryPreference === 'personalized') {
-      if (userProfile && userProfile.allergies.length > 0) {
-        return `Based on your allergies: ${userProfile.allergies.join(', ')}`;
+      // Use the userProfile state here, which is updated by the useEffect
+      if (userProfile && localStorage.getItem('magicmug-isLoggedIn') === 'true') {
+         if (userProfile.allergies && userProfile.allergies.length > 0) {
+            return `Based on your allergies: ${userProfile.allergies.join(', ')}`;
+         }
+         return "Showing personalized suggestions. Add allergies in your profile for more tailored results!";
       }
-      return "Showing general recommendations. Log in and add allergies for truly personalized suggestions!";
+      return "Log in and add allergies for truly personalized suggestions!";
     }
     if (dietaryPreference === 'vegan') return "Showing vegan options.";
     if (dietaryPreference === 'normal') return "Showing general popular items.";
     return "";
   };
-
 
   if (isLoading) {
     return (
@@ -119,7 +140,7 @@ export default function MenuPage() {
                 <AlertTitle>Notice</AlertTitle>
                 <AlertDescription>
                 {error}
-                {error.includes("log in") && (
+                {(error.includes("log in") || error.includes("Login")) && (
                     <Link href="/auth" className="mt-2 block">
                         <Button variant="link">Go to Login/Signup</Button>
                     </Link>
@@ -134,7 +155,7 @@ export default function MenuPage() {
             <Coffee size={48} className="mx-auto mb-4 text-muted-foreground" />
             <h2 className="text-2xl font-semibold mb-2">No Suggestions Found</h2>
             <p className="text-muted-foreground mb-4">
-            We couldn't find any suggestions matching your current filter (<strong>{dietaryPreference}</strong>).
+            We couldn't find any suggestions matching your current filter (<strong>{dietaryPreference}</strong>)
             {dietaryPreference === 'personalized' && userProfile?.allergies && userProfile.allergies.length > 0 && 
                 ` with allergies: ${userProfile.allergies.join(', ')}`
             }
@@ -143,8 +164,8 @@ export default function MenuPage() {
             Try a different preference or update your allergies in your profile.
             </p>
             {dietaryPreference === 'personalized' && (
-                 <Link href="/auth">
-                    <Button variant="outline">Update Allergies</Button>
+                 <Link href="/profile">
+                    <Button variant="outline">Update Allergies in Profile</Button>
                 </Link>
             )}
         </div>
@@ -188,7 +209,6 @@ function MenuPreferenceSelector({ value, onValueChange }: MenuPreferenceSelector
     </Card>
   );
 }
-
 
 function CardSkeleton() {
   return (
