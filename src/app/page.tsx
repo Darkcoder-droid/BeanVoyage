@@ -1,19 +1,12 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import Image from 'next/image';
+import { Coffee } from 'lucide-react'; // Import the Coffee icon
 
 export default function WelcomePage() {
   return (
     <div className="flex flex-col items-center justify-center text-center min-h-[calc(100vh-200px)]">
-      <Image
-        src="/magic-mug-logo.png"
-        alt="Magic Mug Logo"
-        width={200}
-        height={200}
-        className="mb-8 shadow-lg"
-        data-ai-hint="custom brand logo"
-      />
+      <Coffee className="w-32 h-32 sm:w-40 sm:h-40 md:w-48 md:h-48 text-primary mb-8" />
       <h1 className="text-5xl font-bold mb-4 text-primary">Welcome to Magic Mug!</h1>
       <p className="text-xl text-muted-foreground mb-8 max-w-md">
         snpsu special
