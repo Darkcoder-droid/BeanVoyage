@@ -52,6 +52,12 @@ const nextConfig: NextConfig = {
         hostname: 'www.allrecipes.com',
         port: '',
         pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'images.unsplash.com',
+        port: '',
+        pathname: '/**',
       }
     ],
   },
