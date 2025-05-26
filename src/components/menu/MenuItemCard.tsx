@@ -3,11 +3,11 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import type { MenuItem } from '@/lib/types';
+import type { MenuItem, CartItem } from '@/lib/types';
 import { useCart } from '@/contexts/CartContext';
 import { useToast } from '@/hooks/use-toast';
 import { PlusCircle, Utensils, GlassWater, ShoppingBag, HelpCircle, MinusCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { generateCartItemId } from '@/lib/utils'; // Import the utility
+import { generateCartItemId } from '@/lib/utils';
 
 interface MenuItemCardProps {
   item: MenuItem;
@@ -39,43 +39,87 @@ const MILK_OPTIONS = [
 export function MenuItemCard({ item, userAllergies }: MenuItemCardProps) {
   const { cartItems, addToCart, updateQuantity } = useCart();
   const { toast } = useToast();
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [selectedSize, setSelectedSize] = useState<string | undefined>(item.itemType === 'drink' ? SIZES[1] : undefined);
-  const [selectedMilk, setSelectedMilk] = useState<string | undefined>(item.itemType === 'drink' ? MILK_OPTIONS[0].id : undefined);
-
+  
   const isDrink = item.itemType === 'drink';
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-  const availableMilkOptions = MILK_OPTIONS.filter(milk => {
-    if (!milk.allergyKeyword) return true;
-    return !userAllergies.some(allergy => allergy.toLowerCase() === milk.allergyKeyword!.toLowerCase());
-  });
+  // State for available milk options based on allergies
+  const [currentAvailableMilkOptions, setCurrentAvailableMilkOptions] = useState(MILK_OPTIONS);
 
-  // Reset selectedMilk if it becomes unavailable due to allergy changes or if no options are available
-  if (isDrink && selectedMilk && !availableMilkOptions.find(m => m.id === selectedMilk) && availableMilkOptions.length > 0) {
-    setSelectedMilk(availableMilkOptions[0].id);
-  } else if (isDrink && availableMilkOptions.length === 0 && selectedMilk !== undefined) {
-     setSelectedMilk(undefined); // Set to undefined if no options are available at all
-  }
+  // Card's "remembered" or "active" configuration for this specific drink item instance
+  const [activeSize, setActiveSize] = useState<string | undefined>(isDrink ? SIZES[1] : undefined);
+  const [activeMilkId, setActiveMilkId] = useState<string | undefined>(); // Set by useEffect
 
+  // Dialog's temporary selection state
+  const [dialogSelectedSize, setDialogSelectedSize] = useState<string | undefined>(activeSize);
+  const [dialogSelectedMilkId, setDialogSelectedMilkId] = useState<string | undefined>(activeMilkId);
 
-  const handleConfirmAddToCart = () => {
-    const options: { size?: string; milkType?: string } = {};
+  useEffect(() => {
+    const newAvailable = MILK_OPTIONS.filter(milk => {
+      if (!milk.allergyKeyword) return true;
+      return !userAllergies.some(allergy => allergy.toLowerCase() === milk.allergyKeyword!.toLowerCase());
+    });
+    setCurrentAvailableMilkOptions(newAvailable);
+
     if (isDrink) {
-      if (selectedSize) options.size = selectedSize;
-      if (selectedMilk) {
-        const milkLabel = MILK_OPTIONS.find(m => m.id === selectedMilk)?.label;
-        if (milkLabel) options.milkType = milkLabel;
-      } else if (availableMilkOptions.length > 0) {
-        // If no milk was explicitly selected but options were available, maybe default or error?
-        // For now, we'll proceed without milk if none selected.
+      // Update activeMilkId for the card if it becomes invalid or needs initialization
+      if (activeMilkId && !newAvailable.find(m => m.id === activeMilkId)) {
+        setActiveMilkId(newAvailable.length > 0 ? newAvailable[0].id : undefined);
+      } else if (!activeMilkId && newAvailable.length > 0) {
+        setActiveMilkId(newAvailable[0].id);
+      } else if (newAvailable.length === 0 && activeMilkId !== undefined) {
+        setActiveMilkId(undefined);
+      }
+
+      // Update dialog's selectedMilkId if it becomes invalid or needs initialization
+      // This ensures dialog pre-selects correctly if activeMilkId changes due to allergies
+      if (dialogSelectedMilkId && !newAvailable.find(m => m.id === dialogSelectedMilkId)) {
+        setDialogSelectedMilkId(newAvailable.length > 0 ? newAvailable[0].id : undefined);
+      } else if (dialogSelectedMilkId === undefined && activeMilkId && newAvailable.find(m => m.id === activeMilkId)) {
+        // If dialog milk not set, but active card milk is valid, use that for dialog init
+        setDialogSelectedMilkId(activeMilkId);
+      } else if (dialogSelectedMilkId === undefined && !activeMilkId && newAvailable.length > 0) {
+         // Fallback if both dialog and active milk are not set
+        setDialogSelectedMilkId(newAvailable[0].id);
+      } else if (newAvailable.length === 0 && dialogSelectedMilkId !== undefined) {
+        setDialogSelectedMilkId(undefined);
       }
     }
+  }, [userAllergies, isDrink, activeMilkId, dialogSelectedMilkId]); // Added dialogSelectedMilkId for robustness
+
+  const handleOpenDialog = () => {
+    if (isDrink) {
+      setDialogSelectedSize(activeSize || SIZES[1]);
+      // Use current activeMilkId if valid, otherwise first available, or undefined
+      const validActiveMilk = activeMilkId && currentAvailableMilkOptions.find(m => m.id === activeMilkId);
+      setDialogSelectedMilkId(validActiveMilk ? activeMilkId : (currentAvailableMilkOptions.length > 0 ? currentAvailableMilkOptions[0].id : undefined));
+    }
+    setIsDialogOpen(true);
+  };
+
+  const handleConfirmAddToCart = () => {
+    if (!isDrink) return; // Should not happen as this is for dialog
+
+    const options: { size?: string; milkType?: string } = {};
+    if (dialogSelectedSize) options.size = dialogSelectedSize;
+    
+    const milkLabel = dialogSelectedMilkId ? MILK_OPTIONS.find(m => m.id === dialogSelectedMilkId)?.label : undefined;
+    // Only include milkType if it's selected AND there were milk options available
+    if (milkLabel && currentAvailableMilkOptions.length > 0) {
+        options.milkType = milkLabel;
+    }
+
 
     addToCart(item, options);
     toast({
       title: `${item.name} added to cart!`,
       description: `Price: ₹${item.priceInRupees.toFixed(2)}${options.size ? `, Size: ${options.size}` : ''}${options.milkType ? `, Milk: ${options.milkType}` : ''}`,
     });
+    
+    // Update card's active configuration to what was just added/customized
+    setActiveSize(dialogSelectedSize);
+    setActiveMilkId(dialogSelectedMilkId);
+
     setIsDialogOpen(false);
   };
 
@@ -93,8 +137,24 @@ export function MenuItemCard({ item, userAllergies }: MenuItemCardProps) {
     }
   };
 
+  // For non-drink items:
   const cartItemIdForNonDrink = !isDrink ? generateCartItemId(item.name) : undefined;
   const cartItemForNonDrink = cartItemIdForNonDrink ? cartItems.find(ci => ci.id === cartItemIdForNonDrink) : undefined;
+
+  // For drink items (based on card's active/remembered configuration):
+  let specificDrinkCartItem: CartItem | undefined = undefined;
+  let specificDrinkCartItemId: string | undefined = undefined;
+  if (isDrink) {
+      const milkLabel = activeMilkId ? MILK_OPTIONS.find(m => m.id === activeMilkId)?.label : undefined;
+      const optionsForId: {size?: string; milkType?: string} = {};
+      if (activeSize) optionsForId.size = activeSize;
+      if (milkLabel && currentAvailableMilkOptions.find(m => m.id === activeMilkId)) { // Ensure milk was actually an option
+          optionsForId.milkType = milkLabel;
+      }
+      
+      specificDrinkCartItemId = generateCartItemId(item.name, optionsForId);
+      specificDrinkCartItem = cartItems.find(ci => ci.id === specificDrinkCartItemId);
+  }
 
   return (
     <Card className="flex flex-col overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300 h-full">
@@ -111,72 +171,87 @@ export function MenuItemCard({ item, userAllergies }: MenuItemCardProps) {
         <p className="text-lg font-semibold text-primary">₹{item.priceInRupees.toFixed(2)}</p>
         
         {isDrink ? (
-          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <DialogTrigger asChild>
-              <Button className="bg-accent hover:bg-accent/90 text-accent-foreground">
-                <PlusCircle size={18} className="mr-2" />
-                Add to Cart
+          specificDrinkCartItem && specificDrinkCartItem.quantity > 0 ? (
+            <div className="flex items-center space-x-2">
+              <Button variant="outline" size="icon" onClick={() => updateQuantity(specificDrinkCartItem!.id, specificDrinkCartItem!.quantity - 1)}>
+                <MinusCircle size={18} />
               </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px]">
-              <DialogHeader>
-                <DialogTitle>Customize {item.name}</DialogTitle>
-                <DialogDescription>
-                  Select your preferred size and milk type. Price: ₹{item.priceInRupees.toFixed(2)}
-                </DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <div className="space-y-2">
-                  <Label htmlFor="item-size" className="text-right font-semibold">Size</Label>
-                  <RadioGroup
-                    value={selectedSize || SIZES[1]} // Ensure a default if selectedSize is undefined
-                    onValueChange={setSelectedSize}
-                    className="grid grid-cols-2 gap-2"
-                    id="item-size"
-                  >
-                    {SIZES.map(size => (
-                      <div key={size} className="flex items-center">
-                        <RadioGroupItem value={size} id={`size-${size}`} />
-                        <Label htmlFor={`size-${size}`} className="ml-2 cursor-pointer">{size}</Label>
-                      </div>
-                    ))}
-                  </RadioGroup>
-                </div>
-              
-                {availableMilkOptions.length > 0 ? (
-                    <div className="space-y-2">
-                    <Label htmlFor="milk-type" className="text-right font-semibold">Milk Type</Label>
-                    <RadioGroup
-                        value={selectedMilk || (availableMilkOptions.length > 0 ? availableMilkOptions[0].id : '')} // Ensure a default
-                        onValueChange={setSelectedMilk}
-                        className="grid grid-cols-2 gap-2"
-                        id="milk-type"
-                    >
-                        {availableMilkOptions.map(milk => (
-                        <div key={milk.id} className="flex items-center">
-                            <RadioGroupItem value={milk.id} id={`milk-${milk.id}`} />
-                            <Label htmlFor={`milk-${milk.id}`} className="ml-2 cursor-pointer">{milk.label}</Label>
-                        </div>
-                        ))}
-                    </RadioGroup>
-                    </div>
-                ) : userAllergies.length > 0 && ( // Only show if allergies are a factor and no milk options
-                    <p className="text-sm text-destructive">No milk options available due to your allergies.</p>
-                )}
-              </div>
-              <DialogFooter>
-                <DialogClose asChild>
-                  <Button variant="outline">Cancel</Button>
-                </DialogClose>
-                <Button 
-                  onClick={handleConfirmAddToCart} 
-                  disabled={isDrink && availableMilkOptions.length === 0 && MILK_OPTIONS.length > 0 && !selectedMilk } // Disable if drink, milk is normally an option, but all are filtered out, and none is selected (should not happen if default logic is ok)
-                  className="bg-accent hover:bg-accent/90 text-accent-foreground">
-                  Confirm Add
+              <span className="text-lg font-medium w-8 text-center">{specificDrinkCartItem.quantity}</span>
+              <Button variant="outline" size="icon" onClick={() => updateQuantity(specificDrinkCartItem!.id, specificDrinkCartItem!.quantity + 1)}>
+                <PlusCircle size={18} />
+              </Button>
+            </div>
+          ) : (
+            <Dialog open={isDialogOpen} onOpenChange={(open) => {
+                if (open) handleOpenDialog(); // Initialize dialog state on open
+                setIsDialogOpen(open);
+            }}>
+              <DialogTrigger asChild>
+                <Button className="bg-accent hover:bg-accent/90 text-accent-foreground">
+                  <PlusCircle size={18} className="mr-2" />
+                  Customize
                 </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                  <DialogTitle>Customize {item.name}</DialogTitle>
+                  <DialogDescription>
+                    Select your preferred size and milk type. Price: ₹{item.priceInRupees.toFixed(2)}
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="item-size" className="text-right font-semibold">Size</Label>
+                    <RadioGroup
+                      value={dialogSelectedSize || (isDrink ? SIZES[1] : "")}
+                      onValueChange={setDialogSelectedSize}
+                      className="grid grid-cols-2 gap-2"
+                      id="item-size"
+                    >
+                      {SIZES.map(size => (
+                        <div key={size} className="flex items-center">
+                          <RadioGroupItem value={size} id={`size-${size}`} />
+                          <Label htmlFor={`size-${size}`} className="ml-2 cursor-pointer">{size}</Label>
+                        </div>
+                      ))}
+                    </RadioGroup>
+                  </div>
+                
+                  {currentAvailableMilkOptions.length > 0 ? (
+                      <div className="space-y-2">
+                      <Label htmlFor="milk-type" className="text-right font-semibold">Milk Type</Label>
+                      <RadioGroup
+                          value={dialogSelectedMilkId || (currentAvailableMilkOptions.length > 0 ? currentAvailableMilkOptions[0].id : "")}
+                          onValueChange={setDialogSelectedMilkId}
+                          className="grid grid-cols-2 gap-2"
+                          id="milk-type"
+                      >
+                          {currentAvailableMilkOptions.map(milk => (
+                          <div key={milk.id} className="flex items-center">
+                              <RadioGroupItem value={milk.id} id={`milk-${milk.id}`} />
+                              <Label htmlFor={`milk-${milk.id}`} className="ml-2 cursor-pointer">{milk.label}</Label>
+                          </div>
+                          ))}
+                      </RadioGroup>
+                      </div>
+                  ) : userAllergies.length > 0 && MILK_OPTIONS.length > 0 ? ( // Show only if allergies are a factor and options were originally available
+                      <p className="text-sm text-destructive">No milk options available due to your allergies.</p>
+                  ) : null}
+                </div>
+                <DialogFooter>
+                  <DialogClose asChild>
+                    <Button variant="outline">Cancel</Button>
+                  </DialogClose>
+                  <Button 
+                    onClick={handleConfirmAddToCart} 
+                    disabled={isDrink && currentAvailableMilkOptions.length === 0 && MILK_OPTIONS.length > 0 && !dialogSelectedMilkId}
+                    className="bg-accent hover:bg-accent/90 text-accent-foreground">
+                    Confirm Add
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          )
         ) : cartItemForNonDrink && cartItemForNonDrink.quantity > 0 ? (
           <div className="flex items-center space-x-2">
             <Button variant="outline" size="icon" onClick={() => updateQuantity(cartItemForNonDrink.id, cartItemForNonDrink.quantity - 1)}>
@@ -203,3 +278,5 @@ export function MenuItemCard({ item, userAllergies }: MenuItemCardProps) {
     </Card>
   );
 }
+
+    
