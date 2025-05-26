@@ -24,7 +24,7 @@ export type SuggestMenuItemsInput = z.infer<typeof SuggestMenuItemsInputSchema>;
 const MenuItemSchema = z.object({
   name: z.string().describe('The name of the menu item.'),
   description: z.string().describe('A short description of the menu item.'),
-  imageUrl: z.string().optional().describe('A publicly accessible URL of an image of the menu item. Prefer generic, representative images. If a reliable, directly embeddable image URL is not found, this can be omitted.'),
+  imageUrl: z.string().optional().describe("A URL for a generic, representative image of the menu item. The URL must be publicly accessible and directly embeddable (e.g., from a general image CDN or a stock photo site that allows direct embedding). Try to avoid URLs from specific brand websites if a suitable generic alternative is readily available. If a reliable, directly embeddable image URL is not found, this can be omitted."),
   priceInRupees: z.number().describe('The price of the menu item in Indian Rupees.'),
   itemType: z.enum(['drink', 'food', 'merchandise', 'unknown']).optional().describe('The type of the item, e.g., drink, food, merchandise. Defaults to unknown if not clear.')
 });
@@ -53,7 +53,7 @@ Instructions based on dietary preference:
 Suggest 5 menu items from Starbucks India. For each item, include:
 - name: string, the name of the menu item
 - description: string, a short description of the menu item
-- imageUrl: string (URL, optional), a publicly accessible URL for an image. Prefer generic images. Omit if a good one isn't found.
+- imageUrl: string (URL, optional), a URL for a generic, representative image of the menu item. The URL **must be publicly accessible and directly embeddable** (e.g., from a general image CDN or a stock photo site that allows direct embedding). **Try to avoid URLs from specific brand websites (like starbucks.com, starbucks.in, etc.) if a suitable generic alternative is readily available.** If a reliable, directly embeddable image URL is not found, this can be omitted.
 - priceInRupees: number, the price of the menu item in Indian Rupees
 - itemType: string (optional, 'drink', 'food', 'merchandise', 'unknown'), classify the item.
 
@@ -87,16 +87,12 @@ const suggestMenuItemsFlow = ai.defineFlow(
   },
   async input => {
     const result = await prompt(input);
-    const output = result.output; // Explicitly access the output property
+    const output = result.output; 
 
     if (output === undefined || output === null) {
-      // This means the model call might have succeeded but no valid structured output was found or it was filtered.
-      // Genkit's schema validation might also throw an error before this point if the format is wrong,
-      // which would also be caught by the client.
-      console.error('AI model failed to generate valid menu suggestions output or output was empty/filtered.');
+      console.error('AI model failed to generate valid menu suggestions output or output was empty/filtered. Raw result:', result);
       throw new Error('The AI model did not return any valid suggestions. This could be due to safety filters or other issues.');
     }
     return output;
   }
 );
-
