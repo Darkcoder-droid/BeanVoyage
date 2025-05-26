@@ -7,12 +7,12 @@ export default function WelcomePage() {
   return (
     <div className="flex flex-col items-center justify-center text-center min-h-[calc(100vh-200px)]">
       <Image
-        src="https://placehold.co/200x200.png"
+        src="/magic-mug-logo.png"
         alt="Magic Mug Logo"
         width={200}
         height={200}
         className="mb-8 shadow-lg"
-        data-ai-hint="magic mug logo"
+        data-ai-hint="custom brand logo"
       />
       <h1 className="text-5xl font-bold mb-4 text-primary">Welcome to Magic Mug!</h1>
       <p className="text-xl text-muted-foreground mb-8 max-w-md">
