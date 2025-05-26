@@ -1,0 +1,101 @@
+
+"use client";
+
+import { useCart } from '@/contexts/CartContext';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import Image from 'next/image';
+import Link from 'next/link';
+import { Trash2, MinusCircle, PlusCircle, ShoppingCart } from 'lucide-react';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+
+export default function CartPage() {
+  const { cartItems, removeFromCart, updateQuantity, totalItems, totalPrice } = useCart();
+
+  if (cartItems.length === 0) {
+    return (
+      <div className="text-center py-20">
+        <ShoppingCart size={64} className="mx-auto mb-6 text-muted-foreground" />
+        <h1 className="text-3xl font-semibold mb-4">Your Cart is Empty</h1>
+        <p className="text-muted-foreground mb-6">Looks like you haven't added anything to your cart yet.</p>
+        <Link href="/menu" passHref>
+          <Button size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground">
+            Browse Menu
+          </Button>
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto">
+      <h1 className="text-4xl font-bold mb-8 text-primary">Your Shopping Cart</h1>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="md:col-span-2 space-y-6">
+          {cartItems.map((item) => (
+            <Card key={item.name} className="flex flex-col sm:flex-row items-center p-4 shadow-sm">
+              <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-md overflow-hidden shrink-0 mb-4 sm:mb-0 sm:mr-4">
+                <Image 
+                  src={item.imageUrl || "https://placehold.co/100x100.png"} 
+                  alt={item.name} 
+                  layout="fill" 
+                  objectFit="cover" 
+                  data-ai-hint="coffee product"
+                />
+              </div>
+              <div className="flex-grow text-center sm:text-left">
+                <h2 className="text-lg font-semibold text-primary">{item.name}</h2>
+                <p className="text-sm text-muted-foreground">Price: ₹{item.priceInRupees.toFixed(2)}</p>
+              </div>
+              <div className="flex items-center space-x-2 mt-4 sm:mt-0 sm:ml-auto shrink-0">
+                <Button variant="outline" size="icon" onClick={() => updateQuantity(item.name, item.quantity - 1)} disabled={item.quantity <= 1}>
+                  <MinusCircle size={18} />
+                </Button>
+                <Input 
+                  type="number" 
+                  value={item.quantity} 
+                  onChange={(e) => updateQuantity(item.name, parseInt(e.target.value))} 
+                  className="w-16 h-9 text-center"
+                  min="1"
+                />
+                <Button variant="outline" size="icon" onClick={() => updateQuantity(item.name, item.quantity + 1)}>
+                  <PlusCircle size={18} />
+                </Button>
+                <Button variant="ghost" size="icon" onClick={() => removeFromCart(item.name)} className="text-destructive hover:text-destructive/80">
+                  <Trash2 size={18} />
+                </Button>
+              </div>
+            </Card>
+          ))}
+        </div>
+
+        <div className="md:col-span-1">
+          <Card className="sticky top-24 shadow-lg">
+            <CardHeader>
+              <CardTitle className="text-2xl">Order Summary</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Total Items:</span>
+                <span className="font-medium">{totalItems}</span>
+              </div>
+              <Separator />
+              <div className="flex justify-between text-xl font-semibold">
+                <span>Total Price:</span>
+                <span className="text-primary">₹{totalPrice.toFixed(2)}</span>
+              </div>
+            </CardContent>
+            <CardFooter>
+              <Link href="/checkout" passHref className="w-full">
+                <Button size="lg" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground">
+                  Proceed to Checkout
+                </Button>
+              </Link>
+            </CardFooter>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
