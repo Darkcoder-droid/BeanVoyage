@@ -3,18 +3,20 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import type { UserProfile, Order } from '@/lib/types'; // Added Order
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import type { UserProfile, Order } from '@/lib/types';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'; // Removed AvatarImage as not used
-import { ShieldAlert, ShoppingBag, Edit3, ListChecks, Save, Package } from 'lucide-react'; // Added Package for order items
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { ShieldAlert, ShoppingBag, Edit3, ListChecks, Save, Package, UserCog, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { Separator } from '@/components/ui/separator';
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { useToast } from '@/hooks/use-toast';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { format } from 'date-fns';
+import * as z from 'zod';
 
 const allergensList = [
   { id: 'dairy', label: 'Dairy' },
@@ -24,6 +26,11 @@ const allergensList = [
   { id: 'eggs', label: 'Eggs' },
 ];
 
+const profileDetailsSchema = z.object({
+  name: z.string().min(2, { message: "Name must be at least 2 characters." }),
+  email: z.string().email({ message: "Invalid email address." }),
+});
+
 export default function ProfilePage() {
   const router = useRouter();
   const { toast } = useToast();
@@ -31,6 +38,11 @@ export default function ProfilePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [selectedAllergies, setSelectedAllergies] = useState<string[]>([]);
   const [orderHistory, setOrderHistory] = useState<Order[]>([]);
+
+  const [isEditingDetails, setIsEditingDetails] = useState(false);
+  const [editableName, setEditableName] = useState('');
+  const [editableEmail, setEditableEmail] = useState('');
+  const [editErrors, setEditErrors] = useState<{name?: string; email?: string}>({});
 
   useEffect(() => {
     const isLoggedIn = localStorage.getItem('magicmug-isLoggedIn') === 'true';
@@ -45,19 +57,19 @@ export default function ProfilePage() {
         const profile: UserProfile = JSON.parse(storedUser);
         setUserProfile(profile);
         setSelectedAllergies(profile.allergies || []);
+        setEditableName(profile.name);
+        setEditableEmail(profile.email);
 
-        // Load order history
         const allOrdersJSON = localStorage.getItem('magicmug-orders');
         if (allOrdersJSON) {
           const allOrders: Order[] = JSON.parse(allOrdersJSON);
           const userOrders = allOrders
             .filter(order => order.userEmail === profile.email)
-            .sort((a, b) => new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime()); // Sort newest first
+            .sort((a, b) => new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime());
           setOrderHistory(userOrders);
         }
       } catch (e) {
         console.error("Error loading profile or order history:", e);
-        // Potentially clear corrupted data
         localStorage.removeItem('magicmug-user');
         localStorage.removeItem('magicmug-isLoggedIn');
         router.push('/auth?message=profile_error');
@@ -71,6 +83,7 @@ export default function ProfilePage() {
   }, [router]);
 
   const getInitials = (name: string) => {
+    if (!name) return '';
     const names = name.split(' ');
     let initials = names[0].substring(0, 1).toUpperCase();
     if (names.length > 1) {
@@ -94,7 +107,7 @@ export default function ProfilePage() {
     };
 
     localStorage.setItem('magicmug-user', JSON.stringify(updatedProfile));
-    setUserProfile(updatedProfile); 
+    setUserProfile(updatedProfile);
     
     window.dispatchEvent(new StorageEvent('storage', {
       key: 'magicmug-user',
@@ -109,6 +122,56 @@ export default function ProfilePage() {
     });
   };
 
+  const handleEditDetailsToggle = () => {
+    if (!isEditingDetails && userProfile) {
+      setEditableName(userProfile.name);
+      setEditableEmail(userProfile.email);
+      setEditErrors({});
+    }
+    setIsEditingDetails(!isEditingDetails);
+  };
+
+  const handleSaveDetails = () => {
+    if (!userProfile) return;
+
+    const validationResult = profileDetailsSchema.safeParse({ name: editableName, email: editableEmail });
+    if (!validationResult.success) {
+      const errors: {name?: string; email?: string} = {};
+      validationResult.error.errors.forEach(err => {
+        if (err.path.includes('name')) errors.name = err.message;
+        if (err.path.includes('email')) errors.email = err.message;
+      });
+      setEditErrors(errors);
+      return;
+    }
+    setEditErrors({});
+
+    const oldProfile = { ...userProfile }; // For storage event
+    const updatedProfile: UserProfile = {
+      ...userProfile,
+      name: editableName,
+      email: editableEmail, // Note: Email changes might have implications for "real" auth systems
+    };
+
+    localStorage.setItem('magicmug-user', JSON.stringify(updatedProfile));
+    setUserProfile(updatedProfile);
+    
+    // Dispatch storage event so other parts of the app (like Header) can update
+    window.dispatchEvent(new StorageEvent('storage', {
+      key: 'magicmug-user',
+      oldValue: JSON.stringify(oldProfile),
+      newValue: JSON.stringify(updatedProfile),
+      storageArea: localStorage,
+    }));
+
+    toast({
+      title: "Profile Updated",
+      description: "Your name and email have been updated.",
+    });
+    setIsEditingDetails(false);
+  };
+
+
   if (isLoading) {
     return <div className="text-center py-10">Loading profile...</div>;
   }
@@ -121,16 +184,63 @@ export default function ProfilePage() {
     <div className="max-w-2xl mx-auto">
       <h1 className="text-4xl font-bold mb-8 text-primary">My Profile</h1>
       <Card className="shadow-xl">
-        <CardHeader className="text-center">
+        <CardHeader className="text-center pb-4">
           <Avatar className="w-24 h-24 mx-auto mb-4 border-2 border-primary shadow-md">
             <AvatarFallback className="text-3xl bg-primary/20 text-primary font-semibold">
               {getInitials(userProfile.name)}
             </AvatarFallback>
           </Avatar>
-          <CardTitle className="text-3xl">{userProfile.name}</CardTitle>
-          <CardDescription className="text-lg text-muted-foreground">{userProfile.email}</CardDescription>
+          {!isEditingDetails ? (
+            <>
+              <CardTitle className="text-3xl">{userProfile.name}</CardTitle>
+              <CardDescription className="text-lg text-muted-foreground">{userProfile.email}</CardDescription>
+              <Button onClick={handleEditDetailsToggle} variant="outline" size="sm" className="mt-2 mx-auto">
+                <UserCog className="mr-2 h-4 w-4" /> Edit Name/Email
+              </Button>
+            </>
+          ) : (
+            <div className="space-y-3 text-left px-4 sm:px-8">
+              <div>
+                <Label htmlFor="profileName" className="font-semibold">Name</Label>
+                <Input 
+                  id="profileName" 
+                  value={editableName} 
+                  onChange={(e) => setEditableName(e.target.value)}
+                  className="mt-1"
+                />
+                {editErrors.name && <p className="text-sm text-destructive mt-1">{editErrors.name}</p>}
+              </div>
+              <div>
+                <Label htmlFor="profileEmail" className="font-semibold">Email</Label>
+                <Input 
+                  id="profileEmail" 
+                  type="email" 
+                  value={editableEmail} 
+                  onChange={(e) => setEditableEmail(e.target.value)}
+                  className="mt-1"
+                />
+                 {editErrors.email && <p className="text-sm text-destructive mt-1">{editErrors.email}</p>}
+              </div>
+              <div className="flex gap-2 justify-end pt-2">
+                <Button onClick={handleEditDetailsToggle} variant="outline">
+                  <XCircle className="mr-2 h-4 w-4"/> Cancel
+                </Button>
+                <Button onClick={handleSaveDetails} className="bg-accent hover:bg-accent/90 text-accent-foreground">
+                  <Save className="mr-2 h-4 w-4"/> Save Changes
+                </Button>
+              </div>
+            </div>
+          )}
         </CardHeader>
         <CardContent className="space-y-6 pt-4">
+          <div className="text-center">
+            <p className="text-sm text-muted-foreground">
+                Profile picture is generated from your initials. To update, edit your name.
+            </p>
+          </div>
+          
+          <Separator />
+
           <div className="space-y-4">
             <h3 className="text-xl font-semibold text-primary flex items-center"><ShieldAlert className="mr-2 h-5 w-5" /> Allergy Information</h3>
             <p className="text-sm text-muted-foreground">
@@ -217,7 +327,6 @@ export default function ProfilePage() {
               </Accordion>
             )}
           </div>
-
         </CardContent>
       </Card>
     </div>
