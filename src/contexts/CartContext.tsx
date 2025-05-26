@@ -2,6 +2,7 @@
 "use client";
 
 import type { CartItem, MenuItem } from '@/lib/types';
+import { generateCartItemId } from '@/lib/utils'; // Import from utils
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
 interface CartContextType {
@@ -16,21 +17,27 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-// Helper to generate a unique ID for cart items based on name and options
-const generateCartItemId = (name: string, options?: { size?: string; milkType?: string }): string => {
-  let id = name;
-  if (options?.size) id += `-${options.size}`;
-  if (options?.milkType) id += `-${options.milkType.replace(/\s+/g, '-')}`; // Sanitize milkType for ID
-  return id;
-};
-
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
 
   useEffect(() => {
     const storedCart = localStorage.getItem('magicmug-cart');
     if (storedCart) {
-      setCartItems(JSON.parse(storedCart));
+      try {
+        const parsedCart = JSON.parse(storedCart);
+        // Basic validation to ensure parsedCart is an array
+        if (Array.isArray(parsedCart)) {
+          setCartItems(parsedCart);
+        } else {
+          console.warn("Invalid cart data in localStorage, resetting cart.");
+          setCartItems([]);
+          localStorage.setItem('magicmug-cart', JSON.stringify([]));
+        }
+      } catch (error) {
+        console.error("Error parsing cart from localStorage:", error);
+        setCartItems([]);
+        localStorage.setItem('magicmug-cart', JSON.stringify([]));
+      }
     }
   }, []);
 
