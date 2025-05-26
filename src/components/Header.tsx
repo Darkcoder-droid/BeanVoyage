@@ -29,35 +29,30 @@ export function Header() {
   useEffect(() => {
     const updateAuthState = () => {
       const currentIsLoggedInStorage = localStorage.getItem('magicmug-isLoggedIn') === 'true';
-      let determinedIsLoggedIn = false; // Default to false
+      let determinedIsLoggedIn = false;
       let determinedUserName: string | null = null;
 
-      if (currentIsLoggedInStorage) { // Only proceed if 'magicmug-isLoggedIn' is 'true'
+      if (currentIsLoggedInStorage) {
         const storedUser = localStorage.getItem('magicmug-user');
-        if (storedUser) { // And 'magicmug-user' exists
+        if (storedUser) {
           try {
             const profile: UserProfile = JSON.parse(storedUser);
             determinedUserName = profile.name;
-            determinedIsLoggedIn = true; // Both conditions met
+            determinedIsLoggedIn = true;
           } catch (error) {
             console.error("Failed to parse user profile from localStorage in Header", error);
-            localStorage.removeItem('magicmug-user');     // Clean up on error
-            localStorage.removeItem('magicmug-isLoggedIn'); // Clean up on error
-            // determinedIsLoggedIn remains false, determinedUserName remains null
+            localStorage.removeItem('magicmug-user');
+            localStorage.removeItem('magicmug-isLoggedIn');
           }
         } else {
-          // 'magicmug-isLoggedIn' is 'true', but no 'magicmug-user'. Inconsistent state.
-          localStorage.removeItem('magicmug-isLoggedIn'); // Clean up inconsistent 'isLoggedIn' flag
-          // determinedIsLoggedIn remains false, determinedUserName remains null
+          localStorage.removeItem('magicmug-isLoggedIn');
         }
       }
-      // If currentIsLoggedInStorage was false, determinedIsLoggedIn and determinedUserName stay as their initial (false/null)
-
       setIsLoggedIn(determinedIsLoggedIn);
       setUserName(determinedUserName);
     };
 
-    updateAuthState(); // Initial check
+    updateAuthState();
 
     const handleStorageChange = (event: StorageEvent) => {
       if (event.key === 'magicmug-isLoggedIn' || event.key === 'magicmug-user') {
@@ -66,7 +61,6 @@ export function Header() {
     };
     window.addEventListener('storage', handleStorageChange);
     
-    // Re-check auth state when the window gains focus, useful for tab switching
     window.addEventListener('focus', updateAuthState); 
 
     return () => {
@@ -76,27 +70,28 @@ export function Header() {
   }, []); 
 
   const handleLogout = () => {
-    const oldUserName = userName; // Capture for storage event
+    setIsLoggedIn(false); 
+    setUserName(null);   
+    const oldUserName = localStorage.getItem('magicmug-user');
     localStorage.removeItem('magicmug-isLoggedIn');
     localStorage.removeItem('magicmug-user');
-    setIsLoggedIn(false); // Explicitly update state
-    setUserName(null);   // Explicitly update state
     
-    // Dispatch storage events so other tabs/components also react to logout
     window.dispatchEvent(new StorageEvent('storage', {
       key: 'magicmug-isLoggedIn', 
-      oldValue: 'true', // Assuming it was true before logout
+      oldValue: 'true',
       newValue: null,
       storageArea: localStorage,
     }));
-    window.dispatchEvent(new StorageEvent('storage', {
-      key: 'magicmug-user',
-      oldValue: oldUserName, 
-      newValue: null,
-      storageArea: localStorage,
-    }));
+    if (oldUserName) {
+        window.dispatchEvent(new StorageEvent('storage', {
+          key: 'magicmug-user',
+          oldValue: oldUserName, 
+          newValue: null,
+          storageArea: localStorage,
+        }));
+    }
 
-    router.push('/auth'); // Navigate after state updates and event dispatches
+    router.push('/auth');
   };
 
   return (
@@ -133,7 +128,7 @@ export function Header() {
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="flex items-center gap-2 px-2 sm:px-3">
                   <UserCircle size={24} />
-                  {userName && <span className="hidden sm:inline">Hey, {userName.split(' ')[0]}!</span>}
+                  {userName && <span className="hidden sm:inline">Hey, {userName}!</span>}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
