@@ -60,16 +60,30 @@ export default function ProfilePage() {
         setEditableName(profile.name);
         setEditableEmail(profile.email);
 
+        // Load and parse order history with error handling
         const allOrdersJSON = localStorage.getItem('magicmug-orders');
+        let userOrders: Order[] = [];
         if (allOrdersJSON) {
-          const allOrders: Order[] = JSON.parse(allOrdersJSON);
-          const userOrders = allOrders
-            .filter(order => order.userEmail === profile.email)
-            .sort((a, b) => new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime());
-          setOrderHistory(userOrders);
+          try {
+            const parsedOrders = JSON.parse(allOrdersJSON);
+            if (Array.isArray(parsedOrders)) {
+              // Basic check for order structure can be added here if needed
+              userOrders = (parsedOrders as Order[])
+                .filter(order => order.userEmail === profile.email)
+                .sort((a, b) => new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime());
+            } else {
+              console.warn("Corrupted order history in localStorage (not an array). Resetting.");
+              localStorage.setItem('magicmug-orders', JSON.stringify([])); // Reset if not an array
+            }
+          } catch (parseError) {
+            console.error("Error parsing order history from localStorage:", parseError);
+            localStorage.setItem('magicmug-orders', JSON.stringify([])); // Reset on parse error
+          }
         }
+        setOrderHistory(userOrders);
+
       } catch (e) {
-        console.error("Error loading profile or order history:", e);
+        console.error("Error loading profile or initial order history setup:", e);
         localStorage.removeItem('magicmug-user');
         localStorage.removeItem('magicmug-isLoggedIn');
         router.push('/auth?message=profile_error');
@@ -146,17 +160,16 @@ export default function ProfilePage() {
     }
     setEditErrors({});
 
-    const oldProfile = { ...userProfile }; // For storage event
+    const oldProfile = { ...userProfile }; 
     const updatedProfile: UserProfile = {
       ...userProfile,
       name: editableName,
-      email: editableEmail, // Note: Email changes might have implications for "real" auth systems
+      email: editableEmail, 
     };
 
     localStorage.setItem('magicmug-user', JSON.stringify(updatedProfile));
     setUserProfile(updatedProfile);
     
-    // Dispatch storage event so other parts of the app (like Header) can update
     window.dispatchEvent(new StorageEvent('storage', {
       key: 'magicmug-user',
       oldValue: JSON.stringify(oldProfile),
@@ -332,3 +345,5 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+    
