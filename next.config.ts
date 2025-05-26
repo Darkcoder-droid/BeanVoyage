@@ -28,6 +28,12 @@ const nextConfig: NextConfig = {
         hostname: 'globalassets.starbucks.com',
         port: '',
         pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'www.starbucks.com',
+        port: '',
+        pathname: '/**',
       }
     ],
   },
