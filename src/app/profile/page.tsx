@@ -3,18 +3,19 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import type { UserProfile } from '@/lib/types';
+import type { UserProfile, Order } from '@/lib/types'; // Added Order
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Mail, User, ShieldAlert, ShoppingBag, Edit3, ListChecks, Save } from 'lucide-react';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'; // Removed AvatarImage as not used
+import { ShieldAlert, ShoppingBag, Edit3, ListChecks, Save, Package } from 'lucide-react'; // Added Package for order items
 import Link from 'next/link';
 import { Separator } from '@/components/ui/separator';
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { useToast } from '@/hooks/use-toast';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { format } from 'date-fns';
 
-// This is the list from AuthForm, ensure it's consistent or import from a shared location
 const allergensList = [
   { id: 'dairy', label: 'Dairy' },
   { id: 'gluten', label: 'Gluten' },
@@ -29,6 +30,7 @@ export default function ProfilePage() {
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedAllergies, setSelectedAllergies] = useState<string[]>([]);
+  const [orderHistory, setOrderHistory] = useState<Order[]>([]);
 
   useEffect(() => {
     const isLoggedIn = localStorage.getItem('magicmug-isLoggedIn') === 'true';
@@ -39,9 +41,28 @@ export default function ProfilePage() {
 
     const storedUser = localStorage.getItem('magicmug-user');
     if (storedUser) {
-      const profile: UserProfile = JSON.parse(storedUser);
-      setUserProfile(profile);
-      setSelectedAllergies(profile.allergies || []);
+      try {
+        const profile: UserProfile = JSON.parse(storedUser);
+        setUserProfile(profile);
+        setSelectedAllergies(profile.allergies || []);
+
+        // Load order history
+        const allOrdersJSON = localStorage.getItem('magicmug-orders');
+        if (allOrdersJSON) {
+          const allOrders: Order[] = JSON.parse(allOrdersJSON);
+          const userOrders = allOrders
+            .filter(order => order.userEmail === profile.email)
+            .sort((a, b) => new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime()); // Sort newest first
+          setOrderHistory(userOrders);
+        }
+      } catch (e) {
+        console.error("Error loading profile or order history:", e);
+        // Potentially clear corrupted data
+        localStorage.removeItem('magicmug-user');
+        localStorage.removeItem('magicmug-isLoggedIn');
+        router.push('/auth?message=profile_error');
+        return;
+      }
     } else {
       router.push('/auth?message=profile_not_found');
       return;
@@ -73,9 +94,8 @@ export default function ProfilePage() {
     };
 
     localStorage.setItem('magicmug-user', JSON.stringify(updatedProfile));
-    setUserProfile(updatedProfile); // Update local state to reflect changes immediately
+    setUserProfile(updatedProfile); 
     
-    // Dispatch a storage event so Header and MenuPage can update if they rely on this
     window.dispatchEvent(new StorageEvent('storage', {
       key: 'magicmug-user',
       oldValue: JSON.stringify(userProfile),
@@ -155,7 +175,47 @@ export default function ProfilePage() {
 
           <div className="space-y-3">
             <h3 className="text-xl font-semibold text-primary flex items-center"><ShoppingBag className="mr-2 h-5 w-5" /> Order History</h3>
-            <p className="text-md text-muted-foreground">Previous orders will be shown here in a future update.</p>
+            {orderHistory.length === 0 ? (
+              <p className="text-md text-muted-foreground">You have no past orders.</p>
+            ) : (
+              <Accordion type="single" collapsible className="w-full">
+                {orderHistory.map((order) => (
+                  <AccordionItem value={order.orderId} key={order.orderId}>
+                    <AccordionTrigger>
+                      <div className="flex justify-between w-full pr-4 text-left">
+                        <div>
+                            <p className="font-medium">Order from: {format(new Date(order.orderDate), "MMM d, yyyy 'at' h:mm a")}</p>
+                            <p className="text-xs text-muted-foreground">ID: {order.orderId.substring(0,10)}...</p>
+                        </div>
+                        <span className="font-semibold text-primary self-center">₹{order.totalPrice.toFixed(2)}</span>
+                      </div>
+                    </AccordionTrigger>
+                    <AccordionContent className="text-sm">
+                      <p><strong>Payment Method:</strong> {order.paymentMethod.charAt(0).toUpperCase() + order.paymentMethod.slice(1)}</p>
+                      {order.tableNumber && <p><strong>Table Number:</strong> {order.tableNumber}</p>}
+                      <p className="mt-3 mb-1 font-semibold text-primary flex items-center"><Package size={16} className="mr-2"/>Items:</p>
+                      <ul className="space-y-1 pl-1">
+                        {order.items.map(item => (
+                          <li key={item.id} className="p-2 border-b last:border-b-0">
+                            <div className="flex justify-between">
+                                <span>{item.name} (x{item.quantity})</span>
+                                <span>₹{(item.priceInRupees * item.quantity).toFixed(2)}</span>
+                            </div>
+                            {(item.size || item.milkType) && (
+                                <p className="text-xs text-muted-foreground pl-1">
+                                    {item.size && `Size: ${item.size}`}
+                                    {item.size && item.milkType && " / "}
+                                    {item.milkType && `Milk: ${item.milkType}`}
+                                </p>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </AccordionContent>
+                  </AccordionItem>
+                ))}
+              </Accordion>
+            )}
           </div>
 
         </CardContent>

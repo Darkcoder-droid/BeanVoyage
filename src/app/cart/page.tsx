@@ -35,13 +35,13 @@ export default function CartPage() {
         <div className="md:col-span-2 space-y-6">
           {cartItems.map((item) => (
             <Card key={item.id} className="flex flex-col sm:flex-row items-start sm:items-center p-4 shadow-sm">
-              <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-md overflow-hidden shrink-0 mb-4 sm:mb-0 sm:mr-4">
+              <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-md overflow-hidden shrink-0 mb-4 sm:mb-0 sm:mr-4 bg-muted flex items-center justify-center">
                 <Image 
                   src={item.imageUrl || "https://placehold.co/100x100.png"} 
                   alt={item.name} 
                   layout="fill" 
                   objectFit="cover" 
-                  data-ai-hint="coffee product"
+                  data-ai-hint={item.itemType || "food drink"} // Use itemType or generic hint
                   onError={(e) => { e.currentTarget.src = "https://placehold.co/100x100.png"; e.currentTarget.srcset = ""; }}
                 />
               </div>
