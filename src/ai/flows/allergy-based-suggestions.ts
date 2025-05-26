@@ -26,7 +26,7 @@ const MenuItemSchema = z.object({
   description: z.string().describe('A short description of the menu item.'),
   imageUrl: z.string().optional().describe("A URL for a generic, representative image of the menu item. The URL must be publicly accessible and directly embeddable (e.g., from a general image CDN or a stock photo site that allows direct embedding). Try to avoid URLs from specific brand websites if a suitable generic alternative is readily available. If a reliable, directly embeddable image URL is not found, this can be omitted."),
   priceInRupees: z.number().describe('The price of the menu item in Indian Rupees.'),
-  itemType: z.enum(['drink', 'food', 'merchandise', 'unknown']).optional().describe('The type of the item, e.g., drink, food, merchandise. Defaults to unknown if not clear.')
+  itemType: z.enum(['drink', 'food', 'merchandise', 'unknown']).optional().describe('The type of the item, e.g., drink, food, merchandise. Defaults to unknown if not clear. This is important for UI display.')
 });
 
 const SuggestMenuItemsOutputSchema = z.array(MenuItemSchema);
@@ -55,7 +55,7 @@ Suggest 5 menu items from Starbucks India. For each item, include:
 - description: string, a short description of the menu item
 - imageUrl: string (URL, optional), a URL for a generic, representative image of the menu item. The URL **must be publicly accessible and directly embeddable** (e.g., from a general image CDN or a stock photo site that allows direct embedding). **Try to avoid URLs from specific brand websites (like starbucks.com, starbucks.in, etc.) if a suitable generic alternative is readily available.** If a reliable, directly embeddable image URL is not found, this can be omitted.
 - priceInRupees: number, the price of the menu item in Indian Rupees
-- itemType: string (optional, 'drink', 'food', 'merchandise', 'unknown'), classify the item.
+- itemType: string (IMPORTANT: 'drink', 'food', 'merchandise', or 'unknown'), classify the item. This field is crucial for UI display.
 
 Format the output as a JSON array of MenuItem objects. Ensure all fields are present as per the schema.
 
@@ -96,3 +96,5 @@ const suggestMenuItemsFlow = ai.defineFlow(
     return output;
   }
 );
+
+    

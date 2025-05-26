@@ -1,13 +1,12 @@
 
 "use client";
 
-import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import type { MenuItem } from '@/lib/types';
 import { useCart } from '@/contexts/CartContext';
 import { useToast } from '@/hooks/use-toast';
-import { PlusCircle, Utensils, GlassWater } from 'lucide-react'; // Example icons
+import { PlusCircle, Utensils, GlassWater, ShoppingBag, HelpCircle } from 'lucide-react';
 import { useState } from 'react';
 import {
   Dialog,
@@ -27,12 +26,12 @@ interface MenuItemCardProps {
   userAllergies: string[];
 }
 
-const SIZES = ["Short", "Tall", "Grande", "Venti"]; // Example sizes
+const SIZES = ["Short", "Tall", "Grande", "Venti"];
 const MILK_OPTIONS = [
   { id: "whole_milk", label: "Whole Milk", allergyKeyword: "Dairy" },
   { id: "skim_milk", label: "Skim Milk", allergyKeyword: "Dairy" },
-  { id: "almond_milk", label: "Almond Milk", allergyKeyword: "Nuts" }, // Simplified: Nuts can be broad
-  { id: "oat_milk", label: "Oat Milk", allergyKeyword: null }, // Assuming oat is generally safe unless specific oat allergy
+  { id: "almond_milk", label: "Almond Milk", allergyKeyword: "Nuts" },
+  { id: "oat_milk", label: "Oat Milk", allergyKeyword: null },
   { id: "soy_milk", label: "Soy Milk", allergyKeyword: "Soy" },
 ];
 
@@ -40,25 +39,21 @@ export function MenuItemCard({ item, userAllergies }: MenuItemCardProps) {
   const { addToCart } = useCart();
   const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [selectedSize, setSelectedSize] = useState<string | undefined>(item.itemType === 'drink' ? SIZES[1] : undefined); // Default to Tall for drinks
+  const [selectedSize, setSelectedSize] = useState<string | undefined>(item.itemType === 'drink' ? SIZES[1] : undefined);
   const [selectedMilk, setSelectedMilk] = useState<string | undefined>(item.itemType === 'drink' ? MILK_OPTIONS[0].id : undefined);
 
   const isDrink = item.itemType === 'drink';
 
   const availableMilkOptions = MILK_OPTIONS.filter(milk => {
     if (!milk.allergyKeyword) return true;
-    // A simple check, "Nuts" allergy string could match "Almond Milk" due to "Nuts" keyword
-    // More robust check might involve more specific allergy mappings
     return !userAllergies.some(allergy => allergy.toLowerCase() === milk.allergyKeyword!.toLowerCase());
   });
 
-  // If default selected milk is filtered out, reset to first available or undefined
   if (isDrink && selectedMilk && !availableMilkOptions.find(m => m.id === selectedMilk) && availableMilkOptions.length > 0) {
     setSelectedMilk(availableMilkOptions[0].id);
   } else if (isDrink && availableMilkOptions.length === 0 && selectedMilk) {
-     setSelectedMilk(undefined); // No milk options available
+     setSelectedMilk(undefined);
   }
-
 
   const handleConfirmAddToCart = () => {
     const options: { size?: string; milkType?: string } = {};
@@ -75,34 +70,33 @@ export function MenuItemCard({ item, userAllergies }: MenuItemCardProps) {
     setIsDialogOpen(false);
   };
 
-  const itemIcon = item.itemType === 'drink' ? <GlassWater className="mr-2 h-5 w-5 text-primary/80" /> : 
-                   item.itemType === 'food' ? <Utensils className="mr-2 h-5 w-5 text-primary/80" /> : 
-                   null;
+  const ItemIcon = () => {
+    const iconProps = { className: "mr-2 h-6 w-6 text-primary/80 shrink-0", "aria-hidden": true };
+    switch (item.itemType) {
+      case 'drink':
+        return <GlassWater {...iconProps} />;
+      case 'food':
+        return <Utensils {...iconProps} />;
+      case 'merchandise':
+        return <ShoppingBag {...iconProps} />;
+      default:
+        return <HelpCircle {...iconProps} />;
+    }
+  };
 
   return (
     <Card className="flex flex-col overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300 h-full">
-      <CardHeader className="p-0">
-        <div className="aspect-video relative w-full">
-          <Image 
-            src={item.imageUrl || "https://placehold.co/600x400.png"} 
-            alt={item.name} 
-            layout="fill" 
-            objectFit="cover" 
-            data-ai-hint={item.itemType === 'drink' ? "coffee beverage" : "food item"}
-            onError={(e) => { e.currentTarget.src = "https://placehold.co/600x400.png"; e.currentTarget.srcset = ""; }}
-          />
+      {/* Image Header Removed */}
+      <CardContent className="p-4 flex-grow flex flex-col"> {/* Added flex flex-col */}
+        <div className="flex items-start mb-2"> {/* Flex container for icon and title */}
+          <ItemIcon />
+          <CardTitle className="text-xl text-primary leading-tight flex-grow">{item.name}</CardTitle>
         </div>
-      </CardHeader>
-      <CardContent className="p-4 flex-grow">
-        <CardTitle className="text-xl mb-1 text-primary flex items-center">
-          {itemIcon}
-          {item.name}
-        </CardTitle>
-        <CardDescription className="text-sm text-muted-foreground mb-2 min-h-[4.5rem] h-auto overflow-y-auto">
+        <CardDescription className="text-sm text-muted-foreground mb-2 min-h-[4rem] flex-grow"> {/* Use flex-grow for description */}
           {item.description}
         </CardDescription>
       </CardContent>
-      <CardFooter className="p-4 flex justify-between items-center border-t">
+      <CardFooter className="p-4 flex justify-between items-center border-t mt-auto"> {/* Ensure footer is at bottom */}
         <p className="text-lg font-semibold text-primary">₹{item.priceInRupees.toFixed(2)}</p>
         
         {isDrink ? (
@@ -188,3 +182,5 @@ export function MenuItemCard({ item, userAllergies }: MenuItemCardProps) {
     </Card>
   );
 }
+
+    
