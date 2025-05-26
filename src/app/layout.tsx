@@ -17,8 +17,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'BrewBuddy',
-  description: 'Your personal coffee assistant for Starbucks India.',
+  title: 'Magic Mug',
+  description: 'Magic Mug - snpsu special.',
 };
 
 export default function RootLayout({

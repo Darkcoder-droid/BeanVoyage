@@ -14,7 +14,7 @@ export function Header() {
       <div className="container mx-auto px-4 py-3 flex justify-between items-center">
         <Link href="/" className="flex items-center gap-2 text-2xl font-bold text-primary">
           <Coffee size={28} />
-          <span>BrewBuddy</span>
+          <span>Magic Mug</span>
         </Link>
         <nav className="flex items-center gap-4">
           <Link href="/menu" legacyBehavior passHref>

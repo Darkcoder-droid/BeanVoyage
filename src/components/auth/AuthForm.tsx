@@ -75,18 +75,18 @@ export function AuthForm() {
     };
     // In a real app, passwords would be hashed and securely stored.
     // For this demo, we're only storing profile info.
-    localStorage.setItem('brewbuddy-user', JSON.stringify(userProfile));
-    localStorage.setItem('brewbuddy-isLoggedIn', 'true');
-    toast({ title: "Signup Successful!", description: "Welcome to BrewBuddy!" });
+    localStorage.setItem('magicmug-user', JSON.stringify(userProfile));
+    localStorage.setItem('magicmug-isLoggedIn', 'true');
+    toast({ title: "Signup Successful!", description: "Welcome to Magic Mug!" });
     router.push('/menu');
   };
 
   const onLoginSubmit: SubmitHandler<LoginFormValues> = (data) => {
-    const storedUser = localStorage.getItem('brewbuddy-user');
+    const storedUser = localStorage.getItem('magicmug-user');
     if (storedUser) {
       const userProfile: UserProfile = JSON.parse(storedUser);
       if (userProfile.email === data.email) { // Mock password check
-        localStorage.setItem('brewbuddy-isLoggedIn', 'true');
+        localStorage.setItem('magicmug-isLoggedIn', 'true');
         toast({ title: "Login Successful!", description: "Welcome back!" });
         router.push('/menu');
         return;
@@ -106,7 +106,7 @@ export function AuthForm() {
           <Card>
             <CardHeader>
               <CardTitle>Create an Account</CardTitle>
-              <CardDescription>Enter your details to join BrewBuddy.</CardDescription>
+              <CardDescription>Enter your details to join Magic Mug.</CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={signupForm.handleSubmit(onSignupSubmit)} className="space-y-6">

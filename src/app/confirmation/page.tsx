@@ -80,7 +80,7 @@ function ConfirmationContent() {
         <CardHeader className="items-center">
           <PartyPopper className="h-16 w-16 text-accent mb-4" />
           <CardTitle className="text-3xl text-primary">Order Confirmed!</CardTitle>
-          <CardDescription className="text-lg">Thank you for your purchase at BrewBuddy.</CardDescription>
+          <CardDescription className="text-lg">Thank you for your purchase at Magic Mug.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-xl">
@@ -119,4 +119,3 @@ export default function ConfirmationPage() {
     </Suspense>
   );
 }
-

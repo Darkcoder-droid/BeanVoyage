@@ -18,8 +18,8 @@ export default function MenuPage() {
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
 
   useEffect(() => {
-    const storedUser = localStorage.getItem('brewbuddy-user');
-    const isLoggedIn = localStorage.getItem('brewbuddy-isLoggedIn') === 'true';
+    const storedUser = localStorage.getItem('magicmug-user');
+    const isLoggedIn = localStorage.getItem('magicmug-isLoggedIn') === 'true';
 
     if (!isLoggedIn) {
       // Redirect to login or show message if not logged in.

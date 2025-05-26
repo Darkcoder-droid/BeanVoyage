@@ -20,14 +20,14 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
 
   useEffect(() => {
-    const storedCart = localStorage.getItem('brewbuddy-cart');
+    const storedCart = localStorage.getItem('magicmug-cart');
     if (storedCart) {
       setCartItems(JSON.parse(storedCart));
     }
   }, []);
 
   useEffect(() => {
-    localStorage.setItem('brewbuddy-cart', JSON.stringify(cartItems));
+    localStorage.setItem('magicmug-cart', JSON.stringify(cartItems));
   }, [cartItems]);
 
   const addToCart = (item: MenuItem) => {
