@@ -15,7 +15,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+} from "@/components/ui/dropdown-menu";
+import { LanguageToggle } from './LanguageToggle'; // Import the new component
 
 
 export function Header() {
@@ -56,14 +57,22 @@ export function Header() {
 
     updateAuthState(); // Initial check on mount
 
-    window.addEventListener('storage', updateAuthState); // Listen for changes in other tabs
-    window.addEventListener('focus', updateAuthState); // Listen for changes when tab regains focus
+    // Listener for storage events (e.g., login/logout in another tab)
+    const handleStorageChange = (event: StorageEvent) => {
+      if (event.key === 'magicmug-isLoggedIn' || event.key === 'magicmug-user') {
+        updateAuthState();
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+    
+    // Listener for tab focus (in case localStorage was changed and event didn't fire)
+    window.addEventListener('focus', updateAuthState); 
 
     return () => {
-      window.removeEventListener('storage', updateAuthState);
+      window.removeEventListener('storage', handleStorageChange);
       window.removeEventListener('focus', updateAuthState);
     };
-  }, []); // Empty dependency array ensures this effect runs once on mount for setup
+  }, []); 
 
   const handleLogout = () => {
     localStorage.removeItem('magicmug-isLoggedIn');
@@ -73,7 +82,7 @@ export function Header() {
     router.push('/auth');
     // Dispatch a storage event to ensure other tabs/components update
     window.dispatchEvent(new StorageEvent('storage', {
-      key: 'magicmug-isLoggedIn', // Simulate a change to this key
+      key: 'magicmug-isLoggedIn', 
       oldValue: 'true',
       newValue: null,
       storageArea: localStorage,
@@ -87,14 +96,14 @@ export function Header() {
           <Coffee size={28} />
           <span>Magic Mug</span>
         </Link>
-        <nav className="flex items-center gap-4">
+        <nav className="flex items-center gap-2 sm:gap-4">
           {isLoggedIn && (
             <>
               <Link href="/menu" legacyBehavior passHref>
-                <Button variant="ghost">Menu</Button>
+                <Button variant="ghost" className="px-2 sm:px-4">Menu</Button>
               </Link>
               <Link href="/cart" legacyBehavior passHref>
-                <Button variant="ghost" className="relative">
+                <Button variant="ghost" className="relative px-2 sm:px-3">
                   <ShoppingCart size={24} />
                   {totalItems > 0 && (
                     <span className="absolute -top-2 -right-2 bg-accent text-accent-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
@@ -106,10 +115,12 @@ export function Header() {
             </>
           )}
           
+          <LanguageToggle /> 
+
           {isLoggedIn ? (
              <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="flex items-center gap-2">
+                <Button variant="ghost" className="flex items-center gap-2 px-2 sm:px-3">
                   <UserCircle size={24} />
                   {userName && <span className="hidden sm:inline">Hey, {userName.split(' ')[0]}!</span>}
                 </Button>
@@ -131,7 +142,7 @@ export function Header() {
             </DropdownMenu>
           ) : (
             <Link href="/auth" legacyBehavior passHref>
-              <Button variant="outline">Login/Signup</Button>
+              <Button variant="outline" className="px-3 sm:px-4">Login/Signup</Button>
             </Link>
           )}
         </nav>
