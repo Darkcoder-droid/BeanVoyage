@@ -6,7 +6,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 
 interface CartContextType {
   cartItems: CartItem[];
-  addToCart: (item: MenuItem) => void;
+  addToCart: (item: MenuItem, options?: { size?: string; milkType?: string }) => void;
   removeFromCart: (itemId: string) => void;
   updateQuantity: (itemId: string, quantity: number) => void;
   clearCart: () => void;
@@ -15,6 +15,14 @@ interface CartContextType {
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
+
+// Helper to generate a unique ID for cart items based on name and options
+const generateCartItemId = (name: string, options?: { size?: string; milkType?: string }): string => {
+  let id = name;
+  if (options?.size) id += `-${options.size}`;
+  if (options?.milkType) id += `-${options.milkType.replace(/\s+/g, '-')}`; // Sanitize milkType for ID
+  return id;
+};
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
@@ -30,31 +38,33 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     localStorage.setItem('magicmug-cart', JSON.stringify(cartItems));
   }, [cartItems]);
 
-  const addToCart = (item: MenuItem) => {
+  const addToCart = (item: MenuItem, options?: { size?: string; milkType?: string }) => {
     setCartItems((prevItems) => {
-      const existingItem = prevItems.find((cartItem) => cartItem.name === item.name);
+      const cartItemId = generateCartItemId(item.name, options);
+      const existingItem = prevItems.find((cartItem) => cartItem.id === cartItemId);
+
       if (existingItem) {
         return prevItems.map((cartItem) =>
-          cartItem.name === item.name
+          cartItem.id === cartItemId
             ? { ...cartItem, quantity: cartItem.quantity + 1 }
             : cartItem
         );
       }
-      return [...prevItems, { ...item, quantity: 1 }];
+      return [...prevItems, { ...item, id: cartItemId, quantity: 1, size: options?.size, milkType: options?.milkType }];
     });
   };
 
-  const removeFromCart = (itemName: string) => {
-    setCartItems((prevItems) => prevItems.filter((item) => item.name !== itemName));
+  const removeFromCart = (itemId: string) => {
+    setCartItems((prevItems) => prevItems.filter((item) => item.id !== itemId));
   };
 
-  const updateQuantity = (itemName: string, quantity: number) => {
+  const updateQuantity = (itemId: string, quantity: number) => {
     if (quantity <= 0) {
-      removeFromCart(itemName);
+      removeFromCart(itemId);
     } else {
       setCartItems((prevItems) =>
         prevItems.map((item) =>
-          item.name === itemName ? { ...item, quantity } : item
+          item.id === itemId ? { ...item, quantity } : item
         )
       );
     }
@@ -62,6 +72,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const clearCart = () => {
     setCartItems([]);
+    localStorage.removeItem('magicmug-cart');
   }
 
   const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0);

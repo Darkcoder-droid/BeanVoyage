@@ -34,7 +34,7 @@ export default function CartPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         <div className="md:col-span-2 space-y-6">
           {cartItems.map((item) => (
-            <Card key={item.name} className="flex flex-col sm:flex-row items-center p-4 shadow-sm">
+            <Card key={item.id} className="flex flex-col sm:flex-row items-start sm:items-center p-4 shadow-sm">
               <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-md overflow-hidden shrink-0 mb-4 sm:mb-0 sm:mr-4">
                 <Image 
                   src={item.imageUrl || "https://placehold.co/100x100.png"} 
@@ -42,27 +42,35 @@ export default function CartPage() {
                   layout="fill" 
                   objectFit="cover" 
                   data-ai-hint="coffee product"
+                  onError={(e) => { e.currentTarget.src = "https://placehold.co/100x100.png"; e.currentTarget.srcset = ""; }}
                 />
               </div>
               <div className="flex-grow text-center sm:text-left">
                 <h2 className="text-lg font-semibold text-primary">{item.name}</h2>
                 <p className="text-sm text-muted-foreground">Price: ₹{item.priceInRupees.toFixed(2)}</p>
+                {item.size && <p className="text-xs text-muted-foreground">Size: {item.size}</p>}
+                {item.milkType && <p className="text-xs text-muted-foreground">Milk: {item.milkType}</p>}
               </div>
               <div className="flex items-center space-x-2 mt-4 sm:mt-0 sm:ml-auto shrink-0">
-                <Button variant="outline" size="icon" onClick={() => updateQuantity(item.name, item.quantity - 1)} disabled={item.quantity <= 1}>
+                <Button variant="outline" size="icon" onClick={() => updateQuantity(item.id, item.quantity - 1)} disabled={item.quantity <= 1}>
                   <MinusCircle size={18} />
                 </Button>
                 <Input 
                   type="number" 
                   value={item.quantity} 
-                  onChange={(e) => updateQuantity(item.name, parseInt(e.target.value))} 
+                  onChange={(e) => {
+                    const newQuantity = parseInt(e.target.value);
+                    if (!isNaN(newQuantity)) {
+                      updateQuantity(item.id, newQuantity > 0 ? newQuantity : 1);
+                    }
+                  }}
                   className="w-16 h-9 text-center"
                   min="1"
                 />
-                <Button variant="outline" size="icon" onClick={() => updateQuantity(item.name, item.quantity + 1)}>
+                <Button variant="outline" size="icon" onClick={() => updateQuantity(item.id, item.quantity + 1)}>
                   <PlusCircle size={18} />
                 </Button>
-                <Button variant="ghost" size="icon" onClick={() => removeFromCart(item.name)} className="text-destructive hover:text-destructive/80">
+                <Button variant="ghost" size="icon" onClick={() => removeFromCart(item.id)} className="text-destructive hover:text-destructive/80">
                   <Trash2 size={18} />
                 </Button>
               </div>
