@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState, Suspense } from 'react';
+import { useEffect, useState, Suspense, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useCart } from '@/contexts/CartContext';
 import { PaymentProcessing } from '@/components/checkout/PaymentProcessing';
@@ -21,28 +21,39 @@ function ConfirmationContent() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
 
-  useEffect(() => {
-    const method = searchParams.get('paymentMethod');
-    const orderTotal = searchParams.get('total');
-    setPaymentMethod(method);
-    setTotal(orderTotal);
+  // Ref to track if the initial setup (based on URL params) has been done
+  const initialSetupDone = useRef(false);
 
-    if (!method || !orderTotal) {
-      // Redirect if params are missing, maybe to cart or menu
-      router.push('/menu');
+  useEffect(() => {
+    const methodQuery = searchParams.get('paymentMethod');
+    const orderTotalQuery = searchParams.get('total');
+    
+    setPaymentMethod(methodQuery);
+    setTotal(orderTotalQuery);
+
+    if (!methodQuery || !orderTotalQuery) {
+      // Only redirect if we haven't started any process yet and initial setup hasn't occurred
+      if (!initialSetupDone.current && !isProcessing && !showConfirmation) {
+         router.push('/menu');
+      }
       return;
     }
 
-    // Generate random table number client-side
-    setTableNumber(Math.floor(Math.random() * 20) + 1);
+    // This block handles the initial setup and should run only once
+    // or if confirmation is not yet shown.
+    if (!initialSetupDone.current && !showConfirmation) {
+        // Generate random table number client-side only once as part of initial setup
+        setTableNumber(Math.floor(Math.random() * 20) + 1);
 
-    if (method === 'card') {
-      setIsProcessing(true);
-    } else {
-      setShowConfirmation(true);
-      clearCart(); // Clear cart for cash payment immediately
+        if (methodQuery === 'card') {
+            setIsProcessing(true);
+        } else { // For cash payment or other methods
+            setShowConfirmation(true);
+            clearCart(); // Clear cart for cash payment immediately
+        }
+        initialSetupDone.current = true; // Mark that initial setup is done
     }
-  }, [searchParams, router, clearCart]);
+  }, [searchParams, router, clearCart, isProcessing, showConfirmation]); // Dependencies for the effect
 
   const handleCardPaymentComplete = () => {
     setIsProcessing(false);
@@ -55,6 +66,7 @@ function ConfirmationContent() {
   }
 
   if (!showConfirmation || !paymentMethod || !tableNumber) {
+    // This state can be hit briefly before useEffect runs or if params are missing and redirect is pending
     return (
       <div className="flex justify-center items-center min-h-[calc(100vh-300px)]">
         <p>Loading confirmation...</p>
