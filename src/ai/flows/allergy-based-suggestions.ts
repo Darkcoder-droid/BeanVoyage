@@ -24,7 +24,7 @@ export type SuggestMenuItemsInput = z.infer<typeof SuggestMenuItemsInputSchema>;
 const MenuItemSchema = z.object({
   name: z.string().describe('The name of the menu item.'),
   description: z.string().describe('A short description of the menu item.'),
-  imageUrl: z.string().url().optional().describe('A publicly accessible URL of an image of the menu item. Prefer generic, representative images. If a reliable, directly embeddable image URL is not found, this can be omitted.'),
+  imageUrl: z.string().optional().describe('A publicly accessible URL of an image of the menu item. Prefer generic, representative images. If a reliable, directly embeddable image URL is not found, this can be omitted.'),
   priceInRupees: z.number().describe('The price of the menu item in Indian Rupees.'),
   itemType: z.enum(['drink', 'food', 'merchandise', 'unknown']).optional().describe('The type of the item, e.g., drink, food, merchandise. Defaults to unknown if not clear.')
 });
