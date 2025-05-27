@@ -1,8 +1,14 @@
 
-import type { SuggestMenuItemsOutput } from '@/ai/flows/allergy-based-suggestions';
+import type { SuggestMenuItemsOutput as BaseSuggestMenuItemsOutput } from '@/ai/flows/allergy-based-suggestions';
 
-export type MenuItem = SuggestMenuItemsOutput[0] & {
+// The SuggestMenuItemsOutput will now be the enhanced version, so we need to reflect that here
+// The base MenuItem from the AI flow will be augmented by Python.
+export type MenuItem = BaseSuggestMenuItemsOutput[0] & {
   itemType?: 'drink' | 'food' | 'merchandise' | 'unknown';
+  // Fields potentially added or modified by Python
+  popularityScore?: number;
+  tags?: string[]; // e.g., ["Chef Special", "Seasonal"]
+  // priceInRupees can be modified by Python too
 };
 
 export interface CartItem extends MenuItem {
@@ -25,7 +31,6 @@ export interface OrderItem {
   priceInRupees: number;
   size?: string;
   milkType?: string;
-  // No imageUrl here as we are moving away from item images mostly
 }
 
 export interface Order {

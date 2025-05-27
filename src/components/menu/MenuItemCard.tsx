@@ -3,10 +3,10 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import type { MenuItem, CartItem } from '@/lib/types';
+import type { MenuItem, CartItem } from '@/lib/types'; // MenuItem is now the enhanced type
 import { useCart } from '@/contexts/CartContext';
 import { useToast } from '@/hooks/use-toast';
-import { PlusCircle, Utensils, GlassWater, ShoppingBag, HelpCircle, MinusCircle } from 'lucide-react';
+import { PlusCircle, Utensils, GlassWater, ShoppingBag, HelpCircle, MinusCircle, Star, Tag, AlertTriangle } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import {
   Dialog,
@@ -21,9 +21,10 @@ import {
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { generateCartItemId } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge'; // For displaying tags
 
 interface MenuItemCardProps {
-  item: MenuItem;
+  item: MenuItem; // This is now the Python-enhanced MenuItem
   userAllergies: string[];
 }
 
@@ -43,14 +44,10 @@ export function MenuItemCard({ item, userAllergies }: MenuItemCardProps) {
   const isDrink = item.itemType === 'drink';
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-  // State for available milk options based on allergies
   const [currentAvailableMilkOptions, setCurrentAvailableMilkOptions] = useState(MILK_OPTIONS);
-
-  // Card's "remembered" or "active" configuration for this specific drink item instance
   const [activeSize, setActiveSize] = useState<string | undefined>(isDrink ? SIZES[1] : undefined);
-  const [activeMilkId, setActiveMilkId] = useState<string | undefined>(); // Set by useEffect
+  const [activeMilkId, setActiveMilkId] = useState<string | undefined>(); 
 
-  // Dialog's temporary selection state
   const [dialogSelectedSize, setDialogSelectedSize] = useState<string | undefined>(activeSize);
   const [dialogSelectedMilkId, setDialogSelectedMilkId] = useState<string | undefined>(activeMilkId);
 
@@ -62,7 +59,6 @@ export function MenuItemCard({ item, userAllergies }: MenuItemCardProps) {
     setCurrentAvailableMilkOptions(newAvailable);
 
     if (isDrink) {
-      // Update activeMilkId for the card if it becomes invalid or needs initialization
       if (activeMilkId && !newAvailable.find(m => m.id === activeMilkId)) {
         setActiveMilkId(newAvailable.length > 0 ? newAvailable[0].id : undefined);
       } else if (!activeMilkId && newAvailable.length > 0) {
@@ -71,26 +67,21 @@ export function MenuItemCard({ item, userAllergies }: MenuItemCardProps) {
         setActiveMilkId(undefined);
       }
 
-      // Update dialog's selectedMilkId if it becomes invalid or needs initialization
-      // This ensures dialog pre-selects correctly if activeMilkId changes due to allergies
       if (dialogSelectedMilkId && !newAvailable.find(m => m.id === dialogSelectedMilkId)) {
         setDialogSelectedMilkId(newAvailable.length > 0 ? newAvailable[0].id : undefined);
       } else if (dialogSelectedMilkId === undefined && activeMilkId && newAvailable.find(m => m.id === activeMilkId)) {
-        // If dialog milk not set, but active card milk is valid, use that for dialog init
         setDialogSelectedMilkId(activeMilkId);
       } else if (dialogSelectedMilkId === undefined && !activeMilkId && newAvailable.length > 0) {
-         // Fallback if both dialog and active milk are not set
         setDialogSelectedMilkId(newAvailable[0].id);
       } else if (newAvailable.length === 0 && dialogSelectedMilkId !== undefined) {
         setDialogSelectedMilkId(undefined);
       }
     }
-  }, [userAllergies, isDrink, activeMilkId, dialogSelectedMilkId]); // Added dialogSelectedMilkId for robustness
+  }, [userAllergies, isDrink, activeMilkId, dialogSelectedMilkId]);
 
   const handleOpenDialog = () => {
     if (isDrink) {
       setDialogSelectedSize(activeSize || SIZES[1]);
-      // Use current activeMilkId if valid, otherwise first available, or undefined
       const validActiveMilk = activeMilkId && currentAvailableMilkOptions.find(m => m.id === activeMilkId);
       setDialogSelectedMilkId(validActiveMilk ? activeMilkId : (currentAvailableMilkOptions.length > 0 ? currentAvailableMilkOptions[0].id : undefined));
     }
@@ -98,28 +89,24 @@ export function MenuItemCard({ item, userAllergies }: MenuItemCardProps) {
   };
 
   const handleConfirmAddToCart = () => {
-    if (!isDrink) return; // Should not happen as this is for dialog
+    if (!isDrink) return; 
 
     const options: { size?: string; milkType?: string } = {};
     if (dialogSelectedSize) options.size = dialogSelectedSize;
     
     const milkLabel = dialogSelectedMilkId ? MILK_OPTIONS.find(m => m.id === dialogSelectedMilkId)?.label : undefined;
-    // Only include milkType if it's selected AND there were milk options available
     if (milkLabel && currentAvailableMilkOptions.length > 0) {
         options.milkType = milkLabel;
     }
 
-
-    addToCart(item, options);
+    addToCart(item, options); // item already contains Python-enhanced fields like price
     toast({
       title: `${item.name} added to cart!`,
       description: `Price: ₹${item.priceInRupees.toFixed(2)}${options.size ? `, Size: ${options.size}` : ''}${options.milkType ? `, Milk: ${options.milkType}` : ''}`,
     });
     
-    // Update card's active configuration to what was just added/customized
     setActiveSize(dialogSelectedSize);
     setActiveMilkId(dialogSelectedMilkId);
-
     setIsDialogOpen(false);
   };
 
@@ -137,18 +124,16 @@ export function MenuItemCard({ item, userAllergies }: MenuItemCardProps) {
     }
   };
 
-  // For non-drink items:
   const cartItemIdForNonDrink = !isDrink ? generateCartItemId(item.name) : undefined;
   const cartItemForNonDrink = cartItemIdForNonDrink ? cartItems.find(ci => ci.id === cartItemIdForNonDrink) : undefined;
 
-  // For drink items (based on card's active/remembered configuration):
   let specificDrinkCartItem: CartItem | undefined = undefined;
   let specificDrinkCartItemId: string | undefined = undefined;
   if (isDrink) {
       const milkLabel = activeMilkId ? MILK_OPTIONS.find(m => m.id === activeMilkId)?.label : undefined;
       const optionsForId: {size?: string; milkType?: string} = {};
       if (activeSize) optionsForId.size = activeSize;
-      if (milkLabel && currentAvailableMilkOptions.find(m => m.id === activeMilkId)) { // Ensure milk was actually an option
+      if (milkLabel && currentAvailableMilkOptions.find(m => m.id === activeMilkId)) {
           optionsForId.milkType = milkLabel;
       }
       
@@ -163,9 +148,32 @@ export function MenuItemCard({ item, userAllergies }: MenuItemCardProps) {
           <ItemIcon />
           <CardTitle className="text-xl text-primary leading-tight flex-grow">{item.name}</CardTitle>
         </div>
-        <CardDescription className="text-sm text-muted-foreground mb-2 min-h-[4rem] flex-grow">
+        <CardDescription className="text-sm text-muted-foreground mb-2 min-h-[3rem] flex-grow">
           {item.description}
         </CardDescription>
+        
+        {/* Display Python-enhanced fields */}
+        {item.popularityScore && (
+          <div className="text-xs text-amber-600 mb-1 flex items-center">
+            <Star size={14} className="mr-1 fill-amber-500 text-amber-500" /> Popularity: {item.popularityScore}/100
+          </div>
+        )}
+        {item.tags && item.tags.length > 0 && (
+          <div className="mb-2 flex flex-wrap gap-1">
+            {item.tags.map(tag => (
+              <Badge key={tag} variant={tag.toLowerCase().includes('discount') ? "destructive" : "secondary"} className="text-xs">
+                <Tag size={12} className="mr-1" /> {tag}
+              </Badge>
+            ))}
+          </div>
+        )}
+         {/* Detailed Allergy Warning could be displayed here if added by Python */}
+        {/* {item.detailedAllergyWarning && (
+          <p className="text-xs text-red-600 mb-1 flex items-center">
+            <AlertTriangle size={14} className="mr-1" /> {item.detailedAllergyWarning}
+          </p>
+        )} */}
+
       </CardContent>
       <CardFooter className="p-4 flex justify-between items-center border-t mt-auto">
         <p className="text-lg font-semibold text-primary">₹{item.priceInRupees.toFixed(2)}</p>
@@ -183,7 +191,7 @@ export function MenuItemCard({ item, userAllergies }: MenuItemCardProps) {
             </div>
           ) : (
             <Dialog open={isDialogOpen} onOpenChange={(open) => {
-                if (open) handleOpenDialog(); // Initialize dialog state on open
+                if (open) handleOpenDialog(); 
                 setIsDialogOpen(open);
             }}>
               <DialogTrigger asChild>
@@ -234,7 +242,7 @@ export function MenuItemCard({ item, userAllergies }: MenuItemCardProps) {
                           ))}
                       </RadioGroup>
                       </div>
-                  ) : userAllergies.length > 0 && MILK_OPTIONS.length > 0 ? ( // Show only if allergies are a factor and options were originally available
+                  ) : userAllergies.length > 0 && MILK_OPTIONS.length > 0 ? ( 
                       <p className="text-sm text-destructive">No milk options available due to your allergies.</p>
                   ) : null}
                 </div>
@@ -264,7 +272,7 @@ export function MenuItemCard({ item, userAllergies }: MenuItemCardProps) {
           </div>
         ) : (
           <Button onClick={() => {
-            addToCart(item);
+            addToCart(item); // item already contains Python-enhanced fields
             toast({
               title: `${item.name} added to cart!`,
               description: `Price: ₹${item.priceInRupees.toFixed(2)}`,
@@ -278,5 +286,3 @@ export function MenuItemCard({ item, userAllergies }: MenuItemCardProps) {
     </Card>
   );
 }
-
-    
