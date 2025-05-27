@@ -1,8 +1,9 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,26 +11,50 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { CreditCard, Landmark } from 'lucide-react'; // Landmark for cash/counter
+import { CreditCard, Landmark, ShoppingCart } from 'lucide-react'; // Landmark for cash/counter
 
 export default function CheckoutPage() {
   const router = useRouter();
   const { cartItems, totalPrice, clearCart } = useCart();
   const { toast } = useToast();
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'cash'>('card');
+  const [isCartChecked, setIsCartChecked] = useState(false);
 
-  if (cartItems.length === 0 && typeof window !== 'undefined') {
-     // Small delay to allow context to load, then redirect if still empty
-    setTimeout(() => {
-      if (cartItems.length === 0) router.push('/menu');
-    }, 100);
-    return <p className="text-center py-10">Your cart is empty. Redirecting to menu...</p>;
+  useEffect(() => {
+    // This effect helps ensure we don't evaluate cartItems.length
+    // until the CartContext has had a chance to load from localStorage.
+    // cartItems itself will be [] initially, then potentially populated.
+    // We consider the cart "checked" once cartItems is no longer undefined (it's initialized as [] by context).
+    // A more sophisticated CartContext might provide its own isLoading flag.
+    if (cartItems !== undefined) { // cartItems is always defined as [] initially by the context
+      setIsCartChecked(true);
+    }
+  }, [cartItems]);
+
+
+  if (!isCartChecked) {
+    // Waiting for CartContext to initialize and provide cartItems
+    return <p className="text-center py-10">Loading cart details...</p>;
   }
 
+  if (cartItems.length === 0) {
+    // Cart is confirmed to be empty after context load
+    return (
+      <div className="flex flex-col items-center justify-center text-center py-20 min-h-[calc(100vh-300px)]">
+        <ShoppingCart size={64} className="mx-auto mb-6 text-muted-foreground" />
+        <h1 className="text-3xl font-semibold mb-4">Your Cart is Empty</h1>
+        <p className="text-muted-foreground mb-6">Looks like you haven't added anything to your cart for checkout.</p>
+        <Link href="/menu" passHref>
+          <Button size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground">
+            Browse Menu
+          </Button>
+        </Link>
+      </div>
+    );
+  }
 
   const handleConfirmOrder = () => {
     if (paymentMethod === 'card') {
-      // Basic validation for card details (all fields must be filled)
       const cardNumber = (document.getElementById('cardNumber') as HTMLInputElement)?.value;
       const expiryDate = (document.getElementById('expiryDate') as HTMLInputElement)?.value;
       const cvv = (document.getElementById('cvv') as HTMLInputElement)?.value;
@@ -43,8 +68,6 @@ export default function CheckoutPage() {
       }
     }
     
-    // Navigate to confirmation page with payment method
-    // In a real app, order creation would happen here.
     router.push(`/confirmation?paymentMethod=${paymentMethod}&total=${totalPrice}`);
   };
 
@@ -61,7 +84,7 @@ export default function CheckoutPage() {
             <h3 className="text-lg font-semibold mb-2">Items</h3>
             <ul className="space-y-2">
               {cartItems.map(item => (
-                <li key={item.name} className="flex justify-between text-sm">
+                <li key={item.id} className="flex justify-between text-sm"> {/* Ensure item.id is unique */}
                   <span>{item.name} x {item.quantity}</span>
                   <span>₹{(item.priceInRupees * item.quantity).toFixed(2)}</span>
                 </li>
