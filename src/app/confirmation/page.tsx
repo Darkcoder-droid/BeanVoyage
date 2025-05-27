@@ -7,9 +7,10 @@ import { useCart } from '@/contexts/CartContext';
 import { PaymentProcessing } from '@/components/checkout/PaymentProcessing';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { CheckCircle2, PartyPopper } from 'lucide-react';
+import { CheckCircle2, PartyPopper, Wand2 } from 'lucide-react'; // Added Wand2 for magic word
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { UserProfile, Order, OrderItem, CartItem } from '@/lib/types';
+import { fetchMagicWord } from '@/app/actions/pythonActions'; // Import the new action
 
 function ConfirmationContent() {
   const searchParams = useSearchParams();
@@ -23,6 +24,8 @@ function ConfirmationContent() {
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [cartItemsAtOrderTime, setCartItemsAtOrderTime] = useState<CartItem[]>([]);
+  const [magicWord, setMagicWord] = useState<string | null>(null);
+  const [magicWordError, setMagicWordError] = useState<string | null>(null);
 
   const initialSetupDone = useRef(false);
   const orderSavedRef = useRef(false); // To prevent saving order multiple times
@@ -43,7 +46,7 @@ function ConfirmationContent() {
     setTotal(orderTotalQuery);
 
     if (!methodQuery || !orderTotalQuery) {
-      if (!initialSetupDone.current && !isProcessing && !showConfirmation) { // Prevent redirect if already processing/confirmed
+      if (!initialSetupDone.current && !isProcessing && !showConfirmation) { 
          router.push('/menu');
       }
       return;
@@ -51,23 +54,22 @@ function ConfirmationContent() {
 
     if (!initialSetupDone.current) {
         setTableNumber(Math.floor(Math.random() * 20) + 1);
-        // Snapshot cart items at this point, as liveCartItems will be cleared later
-        if (liveCartItems.length > 0) { // Only snapshot if cart is not empty
+        if (liveCartItems.length > 0) {
              setCartItemsAtOrderTime([...liveCartItems]);
         }
 
         if (methodQuery === 'card') {
             setIsProcessing(true);
         }
-        // For cash, Effect 2 will handle the logic once all data is ready.
         initialSetupDone.current = true;
     }
   }, [searchParams, liveCartItems, router, isProcessing, showConfirmation]);
 
 
   // Effect 2: Save order, clear cart, and show confirmation UI when all conditions are met.
+  // Also fetch magic word here once processing is done or for cash orders.
   useEffect(() => {
-    if (showConfirmation || orderSavedRef.current) return; // Already confirmed or order saved, do nothing
+    if (showConfirmation || orderSavedRef.current) return; 
 
     const canProceedToSave = 
         userProfile && 
@@ -78,53 +80,63 @@ function ConfirmationContent() {
 
     if (canProceedToSave) {
         if (paymentMethod === 'card' && isProcessing) {
-            // Card payment is still processing, wait for handleCardPaymentComplete to set isProcessing to false
             return;
         }
 
-        // Ready to save (either cash, or card has completed processing)
-        const orderToSave: Order = {
-            orderId: new Date().toISOString() + '-' + Math.random().toString(36).substr(2, 9), // Simple unique ID
-            userEmail: userProfile.email,
-            items: cartItemsAtOrderTime.map(item => ({ // Use the snapshot
-                id: item.id,
-                name: item.name,
-                quantity: item.quantity,
-                priceInRupees: item.priceInRupees,
-                size: item.size,
-                milkType: item.milkType,
-            })),
-            totalPrice: parseFloat(total!), // total is validated to be non-null by canProceedToSave
-            paymentMethod: paymentMethod as 'card' | 'cash',
-            tableNumber: tableNumber || undefined,
-            orderDate: new Date().toISOString(),
-        };
+        const saveOrderAndFetchWord = async () => {
+          const orderToSave: Order = {
+              orderId: new Date().toISOString() + '-' + Math.random().toString(36).substr(2, 9),
+              userEmail: userProfile.email,
+              items: cartItemsAtOrderTime.map(item => ({ 
+                  id: item.id,
+                  name: item.name,
+                  quantity: item.quantity,
+                  priceInRupees: item.priceInRupees,
+                  size: item.size,
+                  milkType: item.milkType,
+              })),
+              totalPrice: parseFloat(total!), 
+              paymentMethod: paymentMethod as 'card' | 'cash',
+              tableNumber: tableNumber || undefined,
+              orderDate: new Date().toISOString(),
+          };
 
-        try {
-            const existingOrdersJSON = localStorage.getItem('magicmug-orders');
-            const existingOrders: Order[] = existingOrdersJSON ? JSON.parse(existingOrdersJSON) : [];
-            existingOrders.push(orderToSave);
-            localStorage.setItem('magicmug-orders', JSON.stringify(existingOrders));
-            console.log("Order saved:", orderToSave.orderId);
-            
-            clearCart(); // Clear the live cart
-            orderSavedRef.current = true; // Mark order as saved
-            setShowConfirmation(true); // Now trigger UI update to show confirmed message
-        } catch (error) {
-            console.error("Failed to save order to localStorage", error);
-            // Consider showing a toast error to the user here
-            // For now, we'll still try to show confirmation but maybe with an error message.
-            setShowConfirmation(true); 
+          try {
+              const existingOrdersJSON = localStorage.getItem('magicmug-orders');
+              const existingOrders: Order[] = existingOrdersJSON ? JSON.parse(existingOrdersJSON) : [];
+              existingOrders.push(orderToSave);
+              localStorage.setItem('magicmug-orders', JSON.stringify(existingOrders));
+              console.log("Order saved:", orderToSave.orderId);
+              
+              clearCart(); 
+              orderSavedRef.current = true; 
+              
+              // Fetch magic word
+              try {
+                const word = await fetchMagicWord();
+                setMagicWord(word);
+              } catch (err) {
+                console.error("Error fetching magic word:", err);
+                setMagicWordError(err instanceof Error ? err.message : "Could not fetch magic word.");
+              }
+
+              setShowConfirmation(true); 
+          } catch (error) {
+              console.error("Failed to save order to localStorage", error);
+              setShowConfirmation(true); 
+          }
+        };
+        
+        if (!orderSavedRef.current) { // Ensure saveOrderAndFetchWord is called only once
+           saveOrderAndFetchWord();
         }
     }
   }, [
     userProfile, paymentMethod, total, cartItemsAtOrderTime, isProcessing, tableNumber, 
-    clearCart, showConfirmation // showConfirmation included to ensure effect re-evaluates if it somehow changes externally
+    clearCart, showConfirmation 
   ]);
 
   const handleCardPaymentComplete = () => {
-    // This function is called by PaymentProcessing component.
-    // Setting isProcessing to false will allow Effect 2 to proceed with saving and confirming.
     setIsProcessing(false); 
   };
 
@@ -133,8 +145,6 @@ function ConfirmationContent() {
   }
 
   if (!showConfirmation || !paymentMethod || !tableNumber) {
-    // This state can be hit briefly before useEffect runs or if params are missing and redirect is pending
-    // Or if data for saving isn't ready yet (e.g. userProfile not loaded)
     return (
       <div className="flex justify-center items-center min-h-[calc(100vh-300px)]">
         <p>Loading confirmation...</p>
@@ -142,7 +152,6 @@ function ConfirmationContent() {
     );
   }
 
-  // Render confirmation UI
   return (
     <div className="flex flex-col items-center justify-center text-center py-10">
       <Card className="w-full max-w-md shadow-xl">
@@ -166,6 +175,16 @@ function ConfirmationContent() {
           {paymentMethod === 'card' && (
              <p className="text-md font-semibold p-3 bg-green-100 text-green-700 rounded-md flex items-center justify-center gap-2">
               <CheckCircle2 className="h-5 w-5"/> Payment Successful!
+            </p>
+          )}
+          {magicWord && (
+            <p className="text-md font-semibold p-3 bg-primary/10 text-primary rounded-md flex items-center justify-center gap-2">
+              <Wand2 className="h-5 w-5"/> Your magic word for this order is: <span className="font-bold">{magicWord}</span>
+            </p>
+          )}
+          {magicWordError && (
+             <p className="text-sm text-destructive p-2 bg-destructive/10 rounded-md">
+              Could not retrieve a magic word for your order. Error: {magicWordError}
             </p>
           )}
           <Link href="/menu" passHref>
