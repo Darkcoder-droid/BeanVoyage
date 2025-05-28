@@ -85,7 +85,11 @@ const suggestMenuItemsFlow = ai.defineFlow(
 
     if (!baseItems || baseItems.length === 0) {
       console.error('AI model failed to generate base menu suggestions or output was empty. Raw AI result:', aiResult);
-      return []; 
+      // Check if this was due to a specific error, e.g. API error, and propagate if needed.
+      if (aiResult.usage?.promptTokens === undefined && aiResult.usage?.completionTokens === undefined) { // Heuristic for a more serious error
+        throw new Error('AI model failed to generate suggestions or returned empty/invalid output.');
+      }
+      return [];
     }
 
     // 2. Enhance suggestions with Python script
@@ -94,15 +98,9 @@ const suggestMenuItemsFlow = ai.defineFlow(
       return enhancedItems;
     } catch (pythonError) {
       console.warn('Python enhancement step failed. Returning base items from AI. Error:', pythonError);
-      // Fallback: return base items if Python fails.
-      // We map them to add a tag indicating the enhancement failed.
-      // This assumes EnhancedMenuItem can accommodate this structure (e.g. tags is optional or can include this)
-      return baseItems.map(item => ({
-        ...item,
-        // Add a tag to indicate Python enhancement failed, if your MenuItem type supports it
-        // This might require tags to be string[] | undefined in your EnhancedMenuItem type
-        tags: [...(item.tags || []), "Python Enhancement Failed"], 
-      })) as EnhancedMenuItem[];
+      // Return base items without the "Python Enhancement Failed" tag.
+      // These items will naturally lack Python-specific enhancements.
+      return baseItems.map(item => ({ ...item })) as EnhancedMenuItem[];
     }
   }
 );
