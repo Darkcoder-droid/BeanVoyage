@@ -5,9 +5,9 @@ import Link from 'next/link';
 import { ShoppingCart, Coffee, User, LogOut, UserCircle } from 'lucide-react';
 import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import type { UserProfile } from '@/lib/types';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation'; // Import usePathname
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,51 +23,58 @@ import { ThemeToggle } from './ThemeToggle';
 export function Header() {
   const { totalItems } = useCart();
   const router = useRouter();
+  const pathname = usePathname(); // Get current pathname
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userName, setUserName] = useState<string | null>(null);
 
-  useEffect(() => {
-    const updateAuthState = () => {
-      const currentIsLoggedInStorage = localStorage.getItem('magicmug-isLoggedIn') === 'true';
-      let determinedIsLoggedIn = false;
-      let determinedUserName: string | null = null;
+  // Define updateAuthState outside useEffect or use useCallback if it depends on props/state
+  // For this case, it primarily interacts with localStorage and state setters, so defining it fresh is okay.
+  const updateAuthState = useCallback(() => {
+    const currentIsLoggedInStorage = localStorage.getItem('magicmug-isLoggedIn') === 'true';
+    let determinedIsLoggedIn = false;
+    let determinedUserName: string | null = null;
 
-      if (currentIsLoggedInStorage) {
-        const storedUser = localStorage.getItem('magicmug-user');
-        if (storedUser) {
-          try {
-            const profile: UserProfile = JSON.parse(storedUser);
-            determinedUserName = profile.name;
-            determinedIsLoggedIn = true;
-          } catch (error) {
-            console.error("Failed to parse user profile from localStorage in Header", error);
-            localStorage.removeItem('magicmug-user');
-            localStorage.removeItem('magicmug-isLoggedIn');
-          }
-        } else {
+    if (currentIsLoggedInStorage) {
+      const storedUser = localStorage.getItem('magicmug-user');
+      if (storedUser) {
+        try {
+          const profile: UserProfile = JSON.parse(storedUser);
+          determinedUserName = profile.name;
+          determinedIsLoggedIn = true;
+        } catch (error) {
+          console.error("Failed to parse user profile from localStorage in Header", error);
+          localStorage.removeItem('magicmug-user');
           localStorage.removeItem('magicmug-isLoggedIn');
+          determinedIsLoggedIn = false; 
+          determinedUserName = null;
         }
+      } else {
+        localStorage.removeItem('magicmug-isLoggedIn');
+        determinedIsLoggedIn = false;
       }
-      setIsLoggedIn(determinedIsLoggedIn);
-      setUserName(determinedUserName);
-    };
+    }
+    
+    setIsLoggedIn(determinedIsLoggedIn);
+    setUserName(determinedUserName);
+  }, [setIsLoggedIn, setUserName]); // Dependencies for useCallback
 
-    updateAuthState();
+  useEffect(() => {
+    updateAuthState(); // Call on mount and when pathname changes
 
     const handleStorageChange = (event: StorageEvent) => {
       if (event.key === 'magicmug-isLoggedIn' || event.key === 'magicmug-user') {
         updateAuthState();
       }
     };
+
     window.addEventListener('storage', handleStorageChange);
-    
-    window.addEventListener('focus', updateAuthState); 
+    window.addEventListener('focus', updateAuthState); // Re-check on focus
 
     return () => {
       window.removeEventListener('storage', handleStorageChange);
       window.removeEventListener('focus', updateAuthState);
     };
-  }, []); 
+  }, [pathname, updateAuthState]); // Add pathname and updateAuthState (from useCallback) to dependency array
 
   const handleLogout = () => {
     setIsLoggedIn(false); 
@@ -76,6 +83,7 @@ export function Header() {
     localStorage.removeItem('magicmug-isLoggedIn');
     localStorage.removeItem('magicmug-user');
     
+    // Dispatch storage events to notify other tabs/components if necessary
     window.dispatchEvent(new StorageEvent('storage', {
       key: 'magicmug-isLoggedIn', 
       oldValue: 'true',
