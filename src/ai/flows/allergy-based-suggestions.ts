@@ -61,9 +61,9 @@ Instructions for dietary preference:
 Suggest 5 to 7 varied menu items from Starbucks India. For each item, include:
 - name: string
 - description: string
-- imageUrl: string (URL, optional, generic, publicly embeddable; omit if not reliably found)
+- imageUrl: string (A URL for a generic, representative image of the menu item. The URL must be publicly accessible and directly embeddable e.g. from a general image CDN or a stock photo site that allows direct embedding. Try to avoid URLs from specific brand websites if a suitable generic alternative is readily available. If a reliable, directly embeddable image URL is not found, this can be omitted.)
 - priceInRupees: number
-- itemType: string ('drink', 'food', 'merchandise', or 'unknown' - CRUCIAL for later processing)
+- itemType: string ('drink', 'food', 'merchandise', or 'unknown' - CRUCIAL for later processing. This is important for UI display and Python processing.)
 
 Output as a JSON array of objects adhering to the defined schema.
 This list will be further processed by another system to add details like popularity or special offers.
@@ -85,27 +85,25 @@ const suggestMenuItemsFlow = ai.defineFlow(
 
     if (!baseItems || baseItems.length === 0) {
       console.error('AI model failed to generate base menu suggestions or output was empty. Raw AI result:', aiResult);
-      // Optionally, return empty or throw a more specific error
-      // To prevent Python script from running with no input, we can return early.
       return []; 
-      // throw new Error('The AI model did not return any base suggestions.');
     }
 
     // 2. Enhance suggestions with Python script
     try {
-      // console.log('Sending to Python for enhancement:', baseItems);
       const enhancedItems = await enhanceMenuItemsWithPython(baseItems);
-      // console.log('Received from Python:', enhancedItems);
       return enhancedItems;
     } catch (pythonError) {
-      console.error('Error during Python enhancement step:', pythonError);
-      // Fallback: return base items if Python fails, or throw an error
-      // For a more robust system, you might return baseItems here.
-      // Forcing Python's importance, we might throw:
-      throw new Error(`Failed to enhance menu items with Python: ${pythonError instanceof Error ? pythonError.message : String(pythonError)}`);
-      // Or, to be less brittle for the demo:
-      // console.warn("Python enhancement failed. Returning base items from AI.");
-      // return baseItems.map(item => ({...item, tags: ["Python Enhancement Failed"]})); // Mark them somehow
+      console.warn('Python enhancement step failed. Returning base items from AI. Error:', pythonError);
+      // Fallback: return base items if Python fails.
+      // We map them to add a tag indicating the enhancement failed.
+      // This assumes EnhancedMenuItem can accommodate this structure (e.g. tags is optional or can include this)
+      return baseItems.map(item => ({
+        ...item,
+        // Add a tag to indicate Python enhancement failed, if your MenuItem type supports it
+        // This might require tags to be string[] | undefined in your EnhancedMenuItem type
+        tags: [...(item.tags || []), "Python Enhancement Failed"], 
+      })) as EnhancedMenuItem[];
     }
   }
 );
+
