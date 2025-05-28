@@ -4,14 +4,27 @@
 import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import Image from 'next/image';
 import Link from 'next/link';
-import { Trash2, MinusCircle, PlusCircle, ShoppingCart } from 'lucide-react';
+import { Trash2, MinusCircle, PlusCircle, ShoppingCart, Utensils, GlassWater, ShoppingBag as MerchIcon, HelpCircle } from 'lucide-react'; // Renamed ShoppingBag to MerchIcon for clarity
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 
 export default function CartPage() {
   const { cartItems, removeFromCart, updateQuantity, totalItems, totalPrice } = useCart();
+
+  const ItemIcon = ({ itemType }: { itemType?: string }) => {
+    const iconProps = { className: "h-10 w-10 text-primary/80 shrink-0", "aria-hidden": true };
+    switch (itemType) {
+      case 'drink':
+        return <GlassWater {...iconProps} />;
+      case 'food':
+        return <Utensils {...iconProps} />;
+      case 'merchandise':
+        return <MerchIcon {...iconProps} />;
+      default:
+        return <HelpCircle {...iconProps} />;
+    }
+  };
 
   if (cartItems.length === 0) {
     return (
@@ -35,15 +48,8 @@ export default function CartPage() {
         <div className="md:col-span-2 space-y-6">
           {cartItems.map((item) => (
             <Card key={item.id} className="flex flex-col sm:flex-row items-start sm:items-center p-4 shadow-sm">
-              <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-md overflow-hidden shrink-0 mb-4 sm:mb-0 sm:mr-4 bg-muted flex items-center justify-center">
-                <Image 
-                  src={item.imageUrl || "https://placehold.co/100x100.png"} 
-                  alt={item.name} 
-                  layout="fill" 
-                  objectFit="cover" 
-                  data-ai-hint={item.itemType || "food drink"} // Use itemType or generic hint
-                  onError={(e) => { e.currentTarget.src = "https://placehold.co/100x100.png"; e.currentTarget.srcset = ""; }}
-                />
+              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-md flex items-center justify-center shrink-0 mb-4 sm:mb-0 sm:mr-6 bg-muted/30">
+                <ItemIcon itemType={item.itemType} />
               </div>
               <div className="flex-grow text-center sm:text-left">
                 <h2 className="text-lg font-semibold text-primary">{item.name}</h2>
@@ -55,9 +61,9 @@ export default function CartPage() {
                 <Button variant="outline" size="icon" onClick={() => updateQuantity(item.id, item.quantity - 1)} disabled={item.quantity <= 1}>
                   <MinusCircle size={18} />
                 </Button>
-                <Input 
-                  type="number" 
-                  value={item.quantity} 
+                <Input
+                  type="number"
+                  value={item.quantity}
                   onChange={(e) => {
                     const newQuantity = parseInt(e.target.value);
                     if (!isNaN(newQuantity)) {
