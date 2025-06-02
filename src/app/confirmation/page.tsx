@@ -1,16 +1,15 @@
 
 "use client";
 
-import { useEffect, useState, Suspense, useRef, useCallback } from 'react';
+import { useEffect, useState, Suspense, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useCart } from '@/contexts/CartContext';
 import { PaymentProcessing } from '@/components/checkout/PaymentProcessing';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { CheckCircle2, PartyPopper, Wand2 } from 'lucide-react'; // Added Wand2 for magic word
+import { CheckCircle2, PartyPopper } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import type { UserProfile, Order, OrderItem, CartItem } from '@/lib/types';
-import { fetchMagicWord } from '@/app/actions/pythonActions'; // Import the new action
+import type { UserProfile, Order, CartItem } from '@/lib/types';
 
 function ConfirmationContent() {
   const searchParams = useSearchParams();
@@ -24,13 +23,10 @@ function ConfirmationContent() {
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [cartItemsAtOrderTime, setCartItemsAtOrderTime] = useState<CartItem[]>([]);
-  const [magicWord, setMagicWord] = useState<string | null>(null);
-  const [magicWordError, setMagicWordError] = useState<string | null>(null);
 
   const initialSetupDone = useRef(false);
-  const orderSavedRef = useRef(false); // To prevent saving order multiple times
+  const orderSavedRef = useRef(false);
 
-  // Effect 1: Load user, params, and set initial state for processing or direct confirmation path
   useEffect(() => {
     const methodQuery = searchParams.get('paymentMethod');
     const orderTotalQuery = searchParams.get('total');
@@ -66,8 +62,6 @@ function ConfirmationContent() {
   }, [searchParams, liveCartItems, router, isProcessing, showConfirmation]);
 
 
-  // Effect 2: Save order, clear cart, and show confirmation UI when all conditions are met.
-  // Also fetch magic word here once processing is done or for cash orders.
   useEffect(() => {
     if (showConfirmation || orderSavedRef.current) return; 
 
@@ -83,7 +77,7 @@ function ConfirmationContent() {
             return;
         }
 
-        const saveOrderAndFetchWord = async () => {
+        const saveOrder = async () => {
           const orderToSave: Order = {
               orderId: new Date().toISOString() + '-' + Math.random().toString(36).substr(2, 9),
               userEmail: userProfile.email,
@@ -110,16 +104,6 @@ function ConfirmationContent() {
               
               clearCart(); 
               orderSavedRef.current = true; 
-              
-              // Fetch magic word
-              try {
-                const word = await fetchMagicWord();
-                setMagicWord(word);
-              } catch (err) {
-                console.error("Error fetching magic word:", err);
-                setMagicWordError(err instanceof Error ? err.message : "Could not fetch magic word.");
-              }
-
               setShowConfirmation(true); 
           } catch (error) {
               console.error("Failed to save order to localStorage", error);
@@ -127,8 +111,8 @@ function ConfirmationContent() {
           }
         };
         
-        if (!orderSavedRef.current) { // Ensure saveOrderAndFetchWord is called only once
-           saveOrderAndFetchWord();
+        if (!orderSavedRef.current) { 
+           saveOrder();
         }
     }
   }, [
@@ -175,16 +159,6 @@ function ConfirmationContent() {
           {paymentMethod === 'card' && (
              <p className="text-md font-semibold p-3 bg-green-100 text-green-700 rounded-md flex items-center justify-center gap-2">
               <CheckCircle2 className="h-5 w-5"/> Payment Successful!
-            </p>
-          )}
-          {magicWord && (
-            <p className="text-md font-semibold p-3 bg-primary/10 text-primary rounded-md flex items-center justify-center gap-2">
-              <Wand2 className="h-5 w-5"/> Your magic word for this order is: <span className="font-bold">{magicWord}</span>
-            </p>
-          )}
-          {magicWordError && (
-             <p className="text-sm text-destructive p-2 bg-destructive/10 rounded-md">
-              Could not retrieve a magic word for your order. Error: {magicWordError}
             </p>
           )}
           <Link href="/menu" passHref>

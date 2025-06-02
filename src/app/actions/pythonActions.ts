@@ -3,52 +3,9 @@
 
 import { spawn, type SpawnOptionsWithoutStdio } from 'child_process';
 import path from 'path';
-import fs from 'fs/promises'; // Using promises API for fs
-import { format, parseISO, isToday } from 'date-fns';
 import type { SuggestMenuItemsOutput as AISuggestMenuItemsOutput } from '@/ai/flows/allergy-based-suggestions'; // Base AI output
 import type { MenuItem } from '@/lib/types'; // This should be the enhanced MenuItem type
 
-const CACHE_DIR = path.join(process.cwd(), '.cache');
-const CACHE_FILE_PATH = path.join(CACHE_DIR, 'magic_word_cache.json');
-
-interface MagicWordCache {
-  date: string; // YYYY-MM-DD
-  word: string;
-}
-
-async function ensureCacheDirExists(): Promise<void> {
-  try {
-    await fs.mkdir(CACHE_DIR, { recursive: true });
-  } catch (error) {
-    console.error('Failed to create .cache directory:', error);
-  }
-}
-
-async function readCache(): Promise<MagicWordCache | null> {
-  try {
-    await ensureCacheDirExists();
-    const fileContent = await fs.readFile(CACHE_FILE_PATH, 'utf-8');
-    return JSON.parse(fileContent) as MagicWordCache;
-  } catch (error) {
-    if (error instanceof Error && 'code' in error && (error as NodeJS.ErrnoException).code === 'ENOENT') {
-      // File not found, expected
-    } else {
-        console.warn('Error reading magic word cache:', error);
-    }
-    return null;
-  }
-}
-
-async function writeCache(word: string): Promise<void> {
-  try {
-    await ensureCacheDirExists();
-    const todayStr = format(new Date(), 'yyyy-MM-dd');
-    const cacheData: MagicWordCache = { date: todayStr, word };
-    await fs.writeFile(CACHE_FILE_PATH, JSON.stringify(cacheData), 'utf-8');
-  } catch (error) {
-    console.error('Error writing magic word cache:', error);
-  }
-}
 
 async function executePythonScript(scriptPath: string, scriptArgs: string[], stdinData?: string): Promise<string> {
   const tryPythonCommand = (command: string): Promise<string> => {
@@ -111,47 +68,6 @@ async function executePythonScript(scriptPath: string, scriptArgs: string[], std
   }
 }
 
-
-async function generateNewMagicWordUsingHelper(): Promise<string> {
-  const scriptPath = path.join('src', 'python_utils', 'get_magic_word.py'); // Relative to CWD
-  try {
-    return await executePythonScript(scriptPath, []);
-  } catch (error) {
-    console.error(`Error generating new magic word via helper: ${error instanceof Error ? error.message : String(error)}`);
-    throw error; // Re-throw the error to be caught by fetchMagicWord
-  }
-}
-
-export async function fetchMagicWord(): Promise<string> {
-  const cachedData = await readCache();
-  
-  if (cachedData) {
-    try {
-      const cacheDate = parseISO(cachedData.date); 
-      if (isToday(cacheDate) && cachedData.word) {
-        return cachedData.word;
-      }
-    } catch (e) {
-      console.warn("Error parsing cache date, fetching new word.", e);
-    }
-  }
-
-  try {
-    const newWord = await generateNewMagicWordUsingHelper(); // Use the helper
-    if (newWord) {
-      await writeCache(newWord);
-      return newWord;
-    }
-    // This part might be less reachable if executePythonScript throws clearly on empty stdout
-    throw new Error('Python script (get_magic_word.py) returned an empty magic word.'); 
-  } catch (error) {
-    // Error is already logged by executePythonScript or generateNewMagicWordUsingHelper
-    if (error instanceof Error) {
-        throw error; // Re-throw the specific error
-    }
-    throw new Error('An unknown error occurred while fetching the magic word.');
-  }
-}
 
 export async function enhanceMenuItemsWithPython(initialItems: AISuggestMenuItemsOutput): Promise<MenuItem[]> {
   const itemsToProcess = initialItems || [];
