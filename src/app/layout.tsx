@@ -17,8 +17,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Neon Mug',
-  description: 'Your daily brew, reimagined.',
+  title: 'Cosmos Cafe',
+  description: 'A coffee experience from another galaxy.',
 };
 
 export default function RootLayout({

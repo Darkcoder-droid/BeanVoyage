@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { LanguageToggle } from './LanguageToggle';
 import { ThemeToggle } from './ThemeToggle';
-import { NeonMugLogo } from './NeonMugLogo';
+import { CosmosCafeLogo } from './CosmosCafeLogo';
 
 
 export function Header() {
@@ -104,12 +104,14 @@ export function Header() {
   return (
     <header className="bg-card shadow-lg shadow-primary/10 sticky top-0 z-50">
       <div className="container mx-auto px-4 py-3 flex justify-between items-center">
-        <Link href="/" className="flex items-center gap-2 text-2xl font-bold text-primary animate-neon-flicker" style={{color: 'hsl(var(--primary-foreground))'}}>
+        <Link href="/" className="flex items-center gap-2 text-2xl font-bold text-primary" style={{filter: `drop-shadow(0 0 4px hsl(var(--primary)))`}}>
           <svg viewBox="0 0 100 100" className="w-8 h-8">
-            <path d="M25,45 C25,65 75,65 75,45 L75,80 C75,90 25,90 25,80 Z" stroke="hsl(var(--primary))" strokeWidth="8" fill="transparent" />
-            <path d="M75,55 C85,55 85,75 75,75" stroke="hsl(var(--accent))" strokeWidth="6" fill="transparent" />
+            <g transform="translate(0, 10)">
+                <path d="M25,35 C25,55 75,55 75,35 L75,70 C75,80 25,80 25,70 Z" stroke="hsl(var(--primary))" strokeWidth="6" fill="transparent" />
+                <ellipse cx="50" cy="35" rx="30" ry="8" stroke="hsl(var(--accent))" strokeWidth="4" fill="transparent" />
+            </g>
           </svg>
-          <span>Neon Mug</span>
+          <span>Cosmos Cafe</span>
         </Link>
         <nav className="flex items-center gap-1 sm:gap-2">
           {isLoggedIn && (
