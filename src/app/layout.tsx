@@ -17,8 +17,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'The Daily Grind',
-  description: 'Your daily dose of sunshine in a cup.',
+  title: 'Magic Mug',
+  description: 'Your daily dose of magic in a cup.',
 };
 
 export default function RootLayout({

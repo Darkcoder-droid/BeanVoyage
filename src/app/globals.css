@@ -8,62 +8,62 @@ body {
 
 @layer base {
   :root {
-    --background: 20 14% 4%; /* Deep, warm coffee brown */
-    --foreground: 20 5% 95%;
-    --card: 20 14% 9%;
-    --card-foreground: 20 5% 95%;
-    --popover: 20 14% 4%;
-    --popover-foreground: 20 5% 95%;
-    --primary: 30 90% 60%; /* Vibrant Amber */
-    --primary-foreground: 20 10% 98%;
-    --secondary: 45 85% 55%; /* Golden Yellow */
-    --secondary-foreground: 20 10% 98%;
-    --muted: 20 10% 15%;
-    --muted-foreground: 20 5% 65%;
-    --accent: 25 95% 55%; /* Bright Orange */
-    --accent-foreground: 20 5% 98%;
+    --background: 220 15% 5%; /* Very dark, almost black charcoal */
+    --foreground: 210 20% 95%;
+    --card: 220 15% 10%;
+    --card-foreground: 210 20% 95%;
+    --popover: 220 15% 5%;
+    --popover-foreground: 210 20% 95%;
+    --primary: 130 70% 50%; /* Vibrant Green */
+    --primary-foreground: 220 15% 5%;
+    --secondary: 140 60% 45%; 
+    --secondary-foreground: 220 15% 5%;
+    --muted: 220 15% 15%;
+    --muted-foreground: 210 20% 65%;
+    --accent: 135 80% 45%; /* Bright Lime Green */
+    --accent-foreground: 220 15% 5%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 210 20% 98%;
-    --border: 20 10% 15%;
-    --input: 20 10% 15%;
-    --ring: 30 90% 60%;
+    --border: 220 15% 15%;
+    --input: 220 15% 15%;
+    --ring: 130 70% 50%;
     --radius: 0.5rem;
-    --chart-1: 30 90% 60%;
-    --chart-2: 45 85% 55%;
-    --chart-3: 25 95% 55%;
-    --chart-4: 15 85% 50%;
-    --chart-5: 35 80% 50%;
+    --chart-1: 130 70% 50%;
+    --chart-2: 140 60% 45%;
+    --chart-3: 135 80% 45%;
+    --chart-4: 120 70% 40%;
+    --chart-5: 145 65% 40%;
 
-    --sidebar-background: 20 14% 4%;
-    --sidebar-foreground: 20 8% 95%;
-    --sidebar-primary: 30 90% 60%;
+    --sidebar-background: 220 15% 5%;
+    --sidebar-foreground: 210 20% 95%;
+    --sidebar-primary: 130 70% 50%;
     --sidebar-primary-foreground: 210 20% 98%;
-    --sidebar-accent: 25 95% 55%;
+    --sidebar-accent: 135 80% 45%;
     --sidebar-accent-foreground: 20 10% 98%;
-    --sidebar-border: 20 10% 15%;
-    --sidebar-ring: 30 90% 60%;
+    --sidebar-border: 220 15% 15%;
+    --sidebar-ring: 130 70% 50%;
   }
 
   .dark {
-    --background: 20 14% 4%;
-    --foreground: 20 5% 95%;
-    --card: 20 14% 9%;
-    --card-foreground: 20 5% 95%;
-    --popover: 20 14% 4%;
-    --popover-foreground: 20 5% 95%;
-    --primary: 30 90% 60%;
-    --primary-foreground: 20 10% 98%;
-    --secondary: 45 85% 55%;
-    --secondary-foreground: 20 10% 98%;
-    --muted: 20 10% 15%;
-    --muted-foreground: 20 5% 65%;
-    --accent: 25 95% 55%;
-    --accent-foreground: 20 5% 98%;
+    --background: 220 15% 5%;
+    --foreground: 210 20% 95%;
+    --card: 220 15% 10%;
+    --card-foreground: 210 20% 95%;
+    --popover: 220 15% 5%;
+    --popover-foreground: 210 20% 95%;
+    --primary: 130 70% 50%;
+    --primary-foreground: 220 15% 5%;
+    --secondary: 140 60% 45%;
+    --secondary-foreground: 220 15% 5%;
+    --muted: 220 15% 15%;
+    --muted-foreground: 210 20% 65%;
+    --accent: 135 80% 45%;
+    --accent-foreground: 220 15% 5%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 210 20% 98%;
-    --border: 20 10% 15%;
-    --input: 20 10% 15%;
-    --ring: 30 90% 60%;
+    --border: 220 15% 15%;
+    --input: 220 15% 15%;
+    --ring: 130 70% 50%;
   }
 }
 
@@ -75,5 +75,3 @@ body {
     @apply bg-background text-foreground;
   }
 }
-
-/* Removed Cosmos Cafe specific animations */

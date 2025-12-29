@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { LanguageToggle } from './LanguageToggle';
 import { ThemeToggle } from './ThemeToggle';
-import { CosmosCafeLogo } from './CosmosCafeLogo';
+import { MagicMugLogo } from './MagicMugLogo';
 
 
 export function Header() {
@@ -55,10 +55,10 @@ export function Header() {
     
     setIsLoggedIn(determinedIsLoggedIn);
     setUserName(determinedUserName);
-  }, [setIsLoggedIn, setUserName]); // Dependencies for useCallback
+  }, []); 
 
   useEffect(() => {
-    updateAuthState(); // Call on mount and when pathname changes
+    updateAuthState(); 
 
     const handleStorageChange = (event: StorageEvent) => {
       if (event.key === 'magicmug-isLoggedIn' || event.key === 'magicmug-user') {
@@ -73,7 +73,7 @@ export function Header() {
       window.removeEventListener('storage', handleStorageChange);
       window.removeEventListener('focus', updateAuthState);
     };
-  }, [pathname, updateAuthState]); // Add pathname and updateAuthState (from useCallback) to dependency array
+  }, [pathname, updateAuthState]); 
 
   const handleLogout = () => {
     setIsLoggedIn(false); 
@@ -105,13 +105,10 @@ export function Header() {
     <header className="bg-card shadow-lg shadow-primary/10 sticky top-0 z-50">
       <div className="container mx-auto px-4 py-3 flex justify-between items-center">
         <Link href="/" className="flex items-center gap-2 text-2xl font-bold text-primary" style={{filter: `drop-shadow(0 0 4px hsl(var(--primary)))`}}>
-          <svg viewBox="0 0 100 100" className="w-8 h-8">
-            <g transform="translate(0, 10)">
-                <path d="M25,35 C25,55 75,55 75,35 L75,70 C75,80 25,80 25,70 Z" stroke="hsl(var(--primary))" strokeWidth="6" fill="transparent" />
-                <ellipse cx="50" cy="35" rx="30" ry="8" stroke="hsl(var(--accent))" strokeWidth="4" fill="transparent" />
-            </g>
-          </svg>
-          <span>The Daily Grind</span>
+          <div className="w-8 h-8">
+            <MagicMugLogo />
+          </div>
+          <span>Magic Mug</span>
         </Link>
         <nav className="flex items-center gap-1 sm:gap-2">
           {isLoggedIn && (
