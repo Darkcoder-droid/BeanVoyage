@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from 'next/link';
@@ -7,7 +6,7 @@ import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState, useCallback } from 'react';
 import type { UserProfile } from '@/lib/types';
-import { useRouter, usePathname } from 'next/navigation'; // Import usePathname
+import { useRouter, usePathname } from 'next/navigation';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,13 +17,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { LanguageToggle } from './LanguageToggle';
 import { ThemeToggle } from './ThemeToggle';
-import { BeanVoyageLogo } from './BeanVoyageLogo';
+import { JourneyLogo } from './JourneyLogo';
 
 
 export function Header() {
   const { totalItems } = useCart();
   const router = useRouter();
-  const pathname = usePathname(); // Get current pathname
+  const pathname = usePathname(); 
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userName, setUserName] = useState<string | null>(null);
 
@@ -106,7 +105,8 @@ export function Header() {
       <div className="container mx-auto px-4 py-3 flex justify-between items-center">
         <Link href="/" className="flex items-center gap-2 text-2xl font-bold text-primary" style={{filter: `drop-shadow(0 0 4px hsl(var(--accent)))`}}>
           <div className="w-8 h-8">
-            <BeanVoyageLogo />
+            {/* Using JourneyLogo with stage 'bean' for a consistent small logo */}
+            <JourneyLogo stage='bean' isStatic={true} />
           </div>
           <span>Bean Voyage</span>
         </Link>
