@@ -50,11 +50,6 @@ const prompt = ai.definePrompt({
   name: 'suggestMenuItemsBasePrompt', // Renamed to reflect it's for base suggestions
   input: {schema: SuggestMenuItemsInputSchema},
   output: {schema: AISuggestMenuItemsOutputSchema}, // AI outputs the base schema
-  config: {
-    generationConfig: {
-        responseMimeType: 'application/json',
-    },
-  },
   prompt: `You are an assistant that suggests Starbucks India menu items (food, drinks, merchandise).
 The user has allergies: {{#if allergies}}{{allergies}}{{else}}None specified{{/if}}.
 Dietary preference: {{#if dietaryPreference}}{{dietaryPreference}}{{else}}personalized{{/if}}.
