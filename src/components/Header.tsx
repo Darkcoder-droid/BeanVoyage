@@ -111,7 +111,7 @@ export function Header() {
                 <ellipse cx="50" cy="35" rx="30" ry="8" stroke="hsl(var(--accent))" strokeWidth="4" fill="transparent" />
             </g>
           </svg>
-          <span>Cosmos Cafe</span>
+          <span>The Daily Grind</span>
         </Link>
         <nav className="flex items-center gap-1 sm:gap-2">
           {isLoggedIn && (

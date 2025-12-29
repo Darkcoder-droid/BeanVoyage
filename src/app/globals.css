@@ -8,62 +8,62 @@ body {
 
 @layer base {
   :root {
-    --background: 240 10% 3.9%;
-    --foreground: 240 5% 95%;
-    --card: 240 10% 10%;
-    --card-foreground: 240 5% 95%;
-    --popover: 240 10% 3.9%;
-    --popover-foreground: 240 5% 95%;
-    --primary: 250 80% 70%; /* Cosmic Lavender */
-    --primary-foreground: 240 5% 98%;
-    --secondary: 220 70% 60%; /* Starlight Blue */
-    --secondary-foreground: 240 5% 98%;
-    --muted: 240 10% 15%;
-    --muted-foreground: 240 5% 65%;
-    --accent: 330 80% 65%; /* Nebula Pink */
-    --accent-foreground: 240 5% 98%;
+    --background: 20 14% 4%; /* Deep, warm coffee brown */
+    --foreground: 20 5% 95%;
+    --card: 20 14% 9%;
+    --card-foreground: 20 5% 95%;
+    --popover: 20 14% 4%;
+    --popover-foreground: 20 5% 95%;
+    --primary: 30 90% 60%; /* Vibrant Amber */
+    --primary-foreground: 20 10% 98%;
+    --secondary: 45 85% 55%; /* Golden Yellow */
+    --secondary-foreground: 20 10% 98%;
+    --muted: 20 10% 15%;
+    --muted-foreground: 20 5% 65%;
+    --accent: 25 95% 55%; /* Bright Orange */
+    --accent-foreground: 20 5% 98%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 210 20% 98%;
-    --border: 240 10% 15%;
-    --input: 240 10% 15%;
-    --ring: 250 80% 70%;
+    --border: 20 10% 15%;
+    --input: 20 10% 15%;
+    --ring: 30 90% 60%;
     --radius: 0.5rem;
-    --chart-1: 250 80% 70%;
-    --chart-2: 220 70% 60%;
-    --chart-3: 330 80% 65%;
-    --chart-4: 280 75% 65%;
-    --chart-5: 200 75% 55%;
+    --chart-1: 30 90% 60%;
+    --chart-2: 45 85% 55%;
+    --chart-3: 25 95% 55%;
+    --chart-4: 15 85% 50%;
+    --chart-5: 35 80% 50%;
 
-    --sidebar-background: 240 10% 3.9%;
-    --sidebar-foreground: 240 8% 95%;
-    --sidebar-primary: 250 80% 70%;
+    --sidebar-background: 20 14% 4%;
+    --sidebar-foreground: 20 8% 95%;
+    --sidebar-primary: 30 90% 60%;
     --sidebar-primary-foreground: 210 20% 98%;
-    --sidebar-accent: 330 80% 65%;
-    --sidebar-accent-foreground: 240 10% 3.9%;
-    --sidebar-border: 240 10% 15%;
-    --sidebar-ring: 250 80% 70%;
+    --sidebar-accent: 25 95% 55%;
+    --sidebar-accent-foreground: 20 10% 98%;
+    --sidebar-border: 20 10% 15%;
+    --sidebar-ring: 30 90% 60%;
   }
 
   .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 240 5% 95%;
-    --card: 240 10% 10%;
-    --card-foreground: 240 5% 95%;
-    --popover: 240 10% 3.9%;
-    --popover-foreground: 240 5% 95%;
-    --primary: 250 80% 70%;
-    --primary-foreground: 240 5% 98%;
-    --secondary: 220 70% 60%;
-    --secondary-foreground: 240 5% 98%;
-    --muted: 240 10% 15%;
-    --muted-foreground: 240 5% 65%;
-    --accent: 330 80% 65%;
-    --accent-foreground: 240 5% 98%;
+    --background: 20 14% 4%;
+    --foreground: 20 5% 95%;
+    --card: 20 14% 9%;
+    --card-foreground: 20 5% 95%;
+    --popover: 20 14% 4%;
+    --popover-foreground: 20 5% 95%;
+    --primary: 30 90% 60%;
+    --primary-foreground: 20 10% 98%;
+    --secondary: 45 85% 55%;
+    --secondary-foreground: 20 10% 98%;
+    --muted: 20 10% 15%;
+    --muted-foreground: 20 5% 65%;
+    --accent: 25 95% 55%;
+    --accent-foreground: 20 5% 98%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 210 20% 98%;
-    --border: 240 10% 15%;
-    --input: 240 10% 15%;
-    --ring: 250 80% 70%;
+    --border: 20 10% 15%;
+    --input: 20 10% 15%;
+    --ring: 30 90% 60%;
   }
 }
 
@@ -76,51 +76,4 @@ body {
   }
 }
 
-/* Cosmos Cafe Animations */
-@keyframes orbit-ring {
-  0% {
-    transform: rotateY(75deg) rotateZ(0deg);
-  }
-  100% {
-    transform: rotateY(75deg) rotateZ(360deg);
-  }
-}
-
-@keyframes star-twinkle {
-  0%, 100% {
-    opacity: 0.5;
-    transform: scale(0.8);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.2);
-  }
-}
-
-@keyframes float-up-down {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
-}
-
-.animate-orbit {
-  animation: orbit-ring 20s linear infinite;
-  transform-origin: center;
-  transform-box: fill-box;
-}
-
-.star {
-  animation: star-twinkle 4s ease-in-out infinite;
-}
-.star:nth-child(1) { animation-delay: 0s; }
-.star:nth-child(2) { animation-delay: 0.8s; }
-.star:nth-child(3) { animation-delay: 1.5s; }
-.star:nth-child(4) { animation-delay: 2.2s; }
-.star:nth-child(5) { animation-delay: 3.1s; }
-
-.animate-float {
-  animation: float-up-down 8s ease-in-out infinite;
-}
+/* Removed Cosmos Cafe specific animations */
