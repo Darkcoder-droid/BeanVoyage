@@ -8,54 +8,54 @@ body {
 
 @layer base {
   :root {
-    --background: 220 15% 10%; /* Very Dark Charcoal Blue */
-    --foreground: 210 20% 95%;
+    --background: 48 33% 94%; /* Light Beige */
+    --foreground: 24 10% 10%; /* Dark text */
 
-    --card: 220 15% 15%;
-    --card-foreground: 210 20% 95%;
+    --card: 48 33% 98%;
+    --card-foreground: 24 10% 10%;
 
-    --popover: 220 15% 10%;
-    --popover-foreground: 210 20% 95%;
+    --popover: 48 33% 98%;
+    --popover-foreground: 24 10% 10%;
 
-    --primary: 210 40% 98%; /* Light Steel Blue for text */
-    --primary-foreground: 120 60% 10%;
+    --primary: 35 33% 51%; /* Muted Caramel/Coffee tone */
+    --primary-foreground: 48 33% 98%;
 
-    --secondary: 220 15% 20%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 48 20% 90%;
+    --secondary-foreground: 24 10% 10%;
 
-    --muted: 220 15% 20%;
-    --muted-foreground: 215 20.2% 65.1%;
+    --muted: 48 20% 90%;
+    --muted-foreground: 24 5% 45%;
 
-    --accent: 140 70% 50%; /* Vibrant Leaf Green */
-    --accent-foreground: 210 20% 98%;
+    --accent: 35 50% 65%; /* Caramel */
+    --accent-foreground: 24 10% 10%;
 
-    --destructive: 0 62.8% 40.6%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 60 9% 98%;
 
-    --border: 220 15% 25%;
-    --input: 220 15% 20%;
-    --ring: 140 70% 50%;
+    --border: 48 20% 85%;
+    --input: 48 20% 88%;
+    --ring: 35 50% 65%;
     
     --radius: 0.5rem;
 
-    --chart-1: 140 70% 50%;
-    --chart-2: 150 65% 45%;
-    --chart-3: 160 60% 40%;
-    --chart-4: 170 55% 35%;
-    --chart-5: 180 50% 30%;
+    --chart-1: 35 50% 65%;
+    --chart-2: 35 45% 60%;
+    --chart-3: 35 40% 55%;
+    --chart-4: 35 35% 50%;
+    --chart-5: 35 30% 45%;
 
-    --sidebar-background: 220 15% 10%;
-    --sidebar-foreground: 210 20% 95%;
-    --sidebar-primary: 140 70% 50%;
-    --sidebar-primary-foreground: 210 20% 98%;
-    --sidebar-accent: 220 15% 20%;
-    --sidebar-accent-foreground: 210 20% 98%;
-    --sidebar-border: 220 15% 25%;
-    --sidebar-ring: 140 70% 50%;
+    --sidebar-background: 48 33% 94%;
+    --sidebar-foreground: 24 10% 10%;
+    --sidebar-primary: 35 50% 65%;
+    --sidebar-primary-foreground: 24 10% 10%;
+    --sidebar-accent: 48 20% 90%;
+    --sidebar-accent-foreground: 24 10% 10%;
+    --sidebar-border: 48 20% 85%;
+    --sidebar-ring: 35 50% 65%;
   }
 
   .dark {
-    --background: 220 15% 10%; /* Very Dark Charcoal Blue */
+    --background: 220 15% 10%;
     --foreground: 210 20% 95%;
 
     --card: 220 15% 15%;
@@ -64,8 +64,8 @@ body {
     --popover: 220 15% 10%;
     --popover-foreground: 210 20% 95%;
 
-    --primary: 210 40% 98%;
-    --primary-foreground: 120 60% 10%;
+    --primary: 35 50% 75%; /* Lighter Caramel for dark mode */
+    --primary-foreground: 24 10% 10%;
 
     --secondary: 220 15% 20%;
     --secondary-foreground: 210 40% 98%;
@@ -73,15 +73,15 @@ body {
     --muted: 220 15% 20%;
     --muted-foreground: 215 20.2% 65.1%;
 
-    --accent: 140 70% 50%; /* Vibrant Leaf Green */
-    --accent-foreground: 210 20% 98%;
+    --accent: 35 50% 65%;
+    --accent-foreground: 24 10% 10%;
 
     --destructive: 0 62.8% 40.6%;
     --destructive-foreground: 210 40% 98%;
 
     --border: 220 15% 25%;
     --input: 220 15% 20%;
-    --ring: 140 70% 50%;
+    --ring: 35 50% 65%;
   }
 }
 
