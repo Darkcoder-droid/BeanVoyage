@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { LanguageToggle } from './LanguageToggle';
 import { ThemeToggle } from './ThemeToggle';
-import { MagicMugLogo } from './MagicMugLogo';
+import { BeanVoyageLogo } from './BeanVoyageLogo';
 
 
 export function Header() {
@@ -102,13 +102,13 @@ export function Header() {
   };
 
   return (
-    <header className="bg-card shadow-lg shadow-primary/10 sticky top-0 z-50">
+    <header className="bg-card shadow-lg shadow-accent/10 sticky top-0 z-50">
       <div className="container mx-auto px-4 py-3 flex justify-between items-center">
-        <Link href="/" className="flex items-center gap-2 text-2xl font-bold text-primary" style={{filter: `drop-shadow(0 0 4px hsl(var(--primary)))`}}>
+        <Link href="/" className="flex items-center gap-2 text-2xl font-bold text-primary" style={{filter: `drop-shadow(0 0 4px hsl(var(--accent)))`}}>
           <div className="w-8 h-8">
-            <MagicMugLogo />
+            <BeanVoyageLogo />
           </div>
-          <span>Magic Mug</span>
+          <span>Bean Voyage</span>
         </Link>
         <nav className="flex items-center gap-1 sm:gap-2">
           {isLoggedIn && (
@@ -120,7 +120,7 @@ export function Header() {
                 <Button variant="ghost" className="relative px-2 sm:px-3">
                   <ShoppingCart size={24} />
                   {totalItems > 0 && (
-                    <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center shadow-[0_0_8px_hsl(var(--primary))]">
+                    <span className="absolute -top-2 -right-2 bg-accent text-accent-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center shadow-[0_0_8px_hsl(var(--accent))]">
                       {totalItems}
                     </span>
                   )}

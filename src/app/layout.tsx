@@ -17,8 +17,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Magic Mug',
-  description: 'Your daily dose of magic in a cup.',
+  title: 'Bean Voyage',
+  description: 'A cosmic journey from bean to mug.',
 };
 
 export default function RootLayout({
