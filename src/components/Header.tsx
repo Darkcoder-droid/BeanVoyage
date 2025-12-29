@@ -2,7 +2,7 @@
 "use client";
 
 import Link from 'next/link';
-import { ShoppingCart, Coffee, User, LogOut, UserCircle } from 'lucide-react';
+import { ShoppingCart, User, LogOut, UserCircle } from 'lucide-react';
 import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState, useCallback } from 'react';
@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { LanguageToggle } from './LanguageToggle';
 import { ThemeToggle } from './ThemeToggle';
+import { NeonMugLogo } from './NeonMugLogo';
 
 
 export function Header() {
@@ -27,8 +28,6 @@ export function Header() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userName, setUserName] = useState<string | null>(null);
 
-  // Define updateAuthState outside useEffect or use useCallback if it depends on props/state
-  // For this case, it primarily interacts with localStorage and state setters, so defining it fresh is okay.
   const updateAuthState = useCallback(() => {
     const currentIsLoggedInStorage = localStorage.getItem('magicmug-isLoggedIn') === 'true';
     let determinedIsLoggedIn = false;
@@ -103,11 +102,14 @@ export function Header() {
   };
 
   return (
-    <header className="bg-card shadow-md sticky top-0 z-50">
+    <header className="bg-card shadow-lg shadow-primary/10 sticky top-0 z-50">
       <div className="container mx-auto px-4 py-3 flex justify-between items-center">
-        <Link href="/" className="flex items-center gap-2 text-2xl font-bold text-primary">
-          <Coffee size={28} />
-          <span>Magic Mug</span>
+        <Link href="/" className="flex items-center gap-2 text-2xl font-bold text-primary animate-neon-flicker" style={{color: 'hsl(var(--primary-foreground))'}}>
+          <svg viewBox="0 0 100 100" className="w-8 h-8">
+            <path d="M25,45 C25,65 75,65 75,45 L75,80 C75,90 25,90 25,80 Z" stroke="hsl(var(--primary))" strokeWidth="8" fill="transparent" />
+            <path d="M75,55 C85,55 85,75 75,75" stroke="hsl(var(--accent))" strokeWidth="6" fill="transparent" />
+          </svg>
+          <span>Neon Mug</span>
         </Link>
         <nav className="flex items-center gap-1 sm:gap-2">
           {isLoggedIn && (
@@ -119,7 +121,7 @@ export function Header() {
                 <Button variant="ghost" className="relative px-2 sm:px-3">
                   <ShoppingCart size={24} />
                   {totalItems > 0 && (
-                    <span className="absolute -top-2 -right-2 bg-accent text-accent-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                    <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center shadow-[0_0_8px_hsl(var(--primary))]">
                       {totalItems}
                     </span>
                   )}
