@@ -13,6 +13,7 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import { enhanceMenuItemsWithPython } from '@/app/actions/pythonActions';
 import type { MenuItem as EnhancedMenuItem } from '@/lib/types'; // Final type after Python processing
+import { googleAI } from '@genkit-ai/google-genai';
 
 const SuggestMenuItemsInputSchema = z.object({
   allergies: z
@@ -49,6 +50,11 @@ const prompt = ai.definePrompt({
   name: 'suggestMenuItemsBasePrompt', // Renamed to reflect it's for base suggestions
   input: {schema: SuggestMenuItemsInputSchema},
   output: {schema: AISuggestMenuItemsOutputSchema}, // AI outputs the base schema
+  config: {
+    generationConfig: {
+        responseMimeType: 'application/json',
+    },
+  },
   prompt: `You are an assistant that suggests Starbucks India menu items (food, drinks, merchandise).
 The user has allergies: {{#if allergies}}{{allergies}}{{else}}None specified{{/if}}.
 Dietary preference: {{#if dietaryPreference}}{{dietaryPreference}}{{else}}personalized{{/if}}.
