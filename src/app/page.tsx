@@ -1,17 +1,35 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { JourneyLogo } from '@/components/JourneyLogo';
-import { ArrowDown } from 'lucide-react';
+import { ArrowDown, LogOut, ShieldAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 export default function WelcomePage() {
+  const router = useRouter();
   const [scrollPosition, setScrollPosition] = useState(0);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const journeyStage = scrollPosition > 150 ? 'mug' : 'bean';
 
   useEffect(() => {
+    const userLoggedIn = localStorage.getItem('magicmug-isLoggedIn') === 'true';
+    setIsLoggedIn(userLoggedIn);
+
     const handleScroll = () => {
       setScrollPosition(window.scrollY);
     };
@@ -19,6 +37,57 @@ export default function WelcomePage() {
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  const handleLogout = () => {
+    localStorage.removeItem('magicmug-isLoggedIn');
+    localStorage.removeItem('magicmug-isAdminLoggedIn');
+    localStorage.removeItem('magicmug-currentUser');
+    window.dispatchEvent(new StorageEvent('storage', { key: 'magicmug-isLoggedIn' }));
+    setIsLoggedIn(false);
+    // No need to push, just update state and let the page re-render
+  };
+
+  if (isLoggedIn) {
+     return (
+      <div className="flex flex-col items-center justify-center text-center h-[60vh]">
+        <div className="w-48 h-48 mb-6">
+           <JourneyLogo stage='mug' isStatic={true} />
+        </div>
+        <h1 className="text-4xl font-bold mb-4 text-primary">You are already logged in.</h1>
+        <p className="text-lg text-muted-foreground mb-8 max-w-md">
+          You can continue browsing the menu or log out to return to the welcome screen.
+        </p>
+        <div className="flex gap-4">
+           <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" size="lg">
+                    <LogOut className="mr-2 h-5 w-5" /> Logout
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Are you sure you want to log out?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Logging out will end your current session and you will need to sign in again to access your profile and cart.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Stay Logged In</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleLogout} className="bg-destructive hover:bg-destructive/90 text-destructive-foreground">
+                    Confirm Logout
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          <Link href="/menu">
+            <Button size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground">
+              Go to Menu
+            </Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="relative text-center">

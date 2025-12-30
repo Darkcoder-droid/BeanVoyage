@@ -73,5 +73,3 @@ export interface Order {
   tableNumber?: number; 
   orderDate: string; // ISO string date
 }
-
-    
