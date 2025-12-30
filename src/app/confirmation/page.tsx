@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, Suspense, useRef } from 'react';
@@ -29,7 +30,7 @@ function ConfirmationContent() {
   useEffect(() => {
     const methodQuery = searchParams.get('paymentMethod');
     const orderTotalQuery = searchParams.get('total');
-    const storedUser = localStorage.getItem('magicmug-user');
+    const storedUser = localStorage.getItem('magicmug-currentUser');
 
     if (storedUser) {
         try {
@@ -179,3 +180,5 @@ export default function ConfirmationPage() {
     </Suspense>
   );
 }
+
+    

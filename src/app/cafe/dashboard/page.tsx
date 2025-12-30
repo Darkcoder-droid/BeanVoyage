@@ -27,24 +27,13 @@ export default function CafeDashboardPage() {
     setOrders(allOrders.sort((a, b) => new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime()));
 
     // We need to fetch all user profiles to display their details.
-    // This is highly inefficient and not scalable. In a real app, you'd join this data on the backend.
-    // For the demo, we assume there's a single 'magicmug-user' key, which is incorrect for multiple users.
-    // A better mock would be a 'magicmug-users' key with an array of profiles.
-    // Let's assume a 'magicmug-users' array for this component to work.
-    const allUsersJSON = localStorage.getItem('magicmug-users'); // This won't exist with current signup
+    const allUsersJSON = localStorage.getItem('magicmug-users'); 
     const userMap: Record<string, UserProfile> = {};
     if (allUsersJSON) {
-      const allUsers: UserProfile[] = JSON.parse(allUsersJSON);
-      allUsers.forEach(user => {
-        userMap[user.email] = user;
+      const allUserRecords: Record<string, {profile: UserProfile}> = JSON.parse(allUsersJSON);
+      Object.values(allUserRecords).forEach(record => {
+        userMap[record.profile.email] = record.profile;
       });
-    } else {
-        // Fallback for the single user case
-        const singleUserJSON = localStorage.getItem('magicmug-user');
-        if (singleUserJSON) {
-            const singleUser: UserProfile = JSON.parse(singleUserJSON);
-            userMap[singleUser.email] = singleUser;
-        }
     }
     setUsers(userMap);
 
@@ -152,7 +141,7 @@ export default function CafeDashboardPage() {
                     <TableCell>
                       <div>{users[order.userEmail]?.name || 'N/A'}</div>
                       <div className="text-xs text-muted-foreground">{order.userEmail}</div>
-                      <div className="text-xs text-muted-foreground">{users[order.userEmail]?.address || 'No address'}</div>
+                      <div className="text-xs text-muted-foreground">{users[order.userEmail]?.phone || 'No phone'}</div>
                     </TableCell>
                     <TableCell>
                       <ul className="list-disc list-inside">
@@ -191,3 +180,5 @@ export default function CafeDashboardPage() {
     </div>
   );
 }
+
+    

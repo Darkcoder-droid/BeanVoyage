@@ -43,8 +43,9 @@ export interface CartItem {
 export interface UserProfile {
   name: string;
   email: string;
-  allergies: string[];
-  address?: string; // Added for sales overview
+  allergies?: string[];
+  address?: string; 
+  phone?: string;
 }
 
 export interface OrderItem {
@@ -72,3 +73,5 @@ export interface Order {
   tableNumber?: number; 
   orderDate: string; // ISO string date
 }
+
+    

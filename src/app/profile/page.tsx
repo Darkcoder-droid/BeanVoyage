@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useCallback } from 'react';
@@ -6,13 +7,12 @@ import type { UserProfile, Order, Rating } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { ShieldAlert, ShoppingBag, Edit3, ListChecks, Save, Package, UserCog, XCircle, Star, Home } from 'lucide-react';
+import { ShieldAlert, ShoppingBag, UserCog, ListChecks, Save, Package, XCircle, Star, Home, Phone } from 'lucide-react';
 import Link from 'next/link';
 import { Separator } from '@/components/ui/separator';
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { format } from 'date-fns';
@@ -29,7 +29,7 @@ const allergensList = [
 const profileDetailsSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
   email: z.string().email({ message: "Invalid email address." }),
-  address: z.string().min(10, { message: "Please enter a valid address." }),
+  phone: z.string().optional(),
 });
 
 export default function ProfilePage() {
@@ -44,8 +44,8 @@ export default function ProfilePage() {
   const [isEditingDetails, setIsEditingDetails] = useState(false);
   const [editableName, setEditableName] = useState('');
   const [editableEmail, setEditableEmail] = useState('');
-  const [editableAddress, setEditableAddress] = useState('');
-  const [editErrors, setEditErrors] = useState<{name?: string; email?: string; address?: string}>({});
+  const [editablePhone, setEditablePhone] = useState('');
+  const [editErrors, setEditErrors] = useState<{name?: string; email?: string; phone?: string}>({});
 
   useEffect(() => {
     const isLoggedIn = localStorage.getItem('magicmug-isLoggedIn') === 'true';
@@ -54,7 +54,7 @@ export default function ProfilePage() {
       return;
     }
 
-    const storedUser = localStorage.getItem('magicmug-user');
+    const storedUser = localStorage.getItem('magicmug-currentUser');
     if (storedUser) {
       try {
         const profile: UserProfile = JSON.parse(storedUser);
@@ -62,7 +62,7 @@ export default function ProfilePage() {
         setSelectedAllergies(profile.allergies || []);
         setEditableName(profile.name);
         setEditableEmail(profile.email);
-        setEditableAddress(profile.address || '');
+        setEditablePhone(profile.phone || '');
 
         const allOrdersJSON = localStorage.getItem('magicmug-orders');
         let userOrders: Order[] = [];
@@ -93,7 +93,7 @@ export default function ProfilePage() {
 
       } catch (e) {
         console.error("Error loading profile or initial data setup:", e);
-        localStorage.removeItem('magicmug-user');
+        localStorage.removeItem('magicmug-currentUser');
         localStorage.removeItem('magicmug-isLoggedIn');
         router.push('/auth?message=profile_error');
         return;
@@ -129,11 +129,20 @@ export default function ProfilePage() {
       allergies: selectedAllergies,
     };
 
-    localStorage.setItem('magicmug-user', JSON.stringify(updatedProfile));
+    localStorage.setItem('magicmug-currentUser', JSON.stringify(updatedProfile));
+    
+    // Also update the full user record in the 'users' object
+    const usersJSON = localStorage.getItem('magicmug-users') || '{}';
+    const users = JSON.parse(usersJSON);
+    if(users[userProfile.email]) {
+        users[userProfile.email].profile = updatedProfile;
+        localStorage.setItem('magicmug-users', JSON.stringify(users));
+    }
+
     setUserProfile(updatedProfile);
     
     window.dispatchEvent(new StorageEvent('storage', {
-      key: 'magicmug-user',
+      key: 'magicmug-currentUser',
       oldValue: JSON.stringify(userProfile),
       newValue: JSON.stringify(updatedProfile),
       storageArea: localStorage,
@@ -149,7 +158,7 @@ export default function ProfilePage() {
     if (!isEditingDetails && userProfile) {
       setEditableName(userProfile.name);
       setEditableEmail(userProfile.email);
-      setEditableAddress(userProfile.address || '');
+      setEditablePhone(userProfile.phone || '');
       setEditErrors({});
     }
     setIsEditingDetails(!isEditingDetails);
@@ -158,13 +167,13 @@ export default function ProfilePage() {
   const handleSaveDetails = () => {
     if (!userProfile) return;
 
-    const validationResult = profileDetailsSchema.safeParse({ name: editableName, email: editableEmail, address: editableAddress });
+    const validationResult = profileDetailsSchema.safeParse({ name: editableName, email: editableEmail, phone: editablePhone });
     if (!validationResult.success) {
-      const errors: {name?: string; email?: string; address?: string} = {};
+      const errors: {name?: string; email?: string; phone?: string} = {};
       validationResult.error.errors.forEach(err => {
         if (err.path.includes('name')) errors.name = err.message;
         if (err.path.includes('email')) errors.email = err.message;
-        if (err.path.includes('address')) errors.address = err.message;
+        if (err.path.includes('phone')) errors.phone = err.message;
       });
       setEditErrors(errors);
       return;
@@ -176,14 +185,35 @@ export default function ProfilePage() {
       ...userProfile,
       name: editableName,
       email: editableEmail, 
-      address: editableAddress,
+      phone: editablePhone,
     };
 
-    localStorage.setItem('magicmug-user', JSON.stringify(updatedProfile));
+    localStorage.setItem('magicmug-currentUser', JSON.stringify(updatedProfile));
+    
+    // Also update the full user record in the 'users' object
+    const usersJSON = localStorage.getItem('magicmug-users') || '{}';
+    const users = JSON.parse(usersJSON);
+
+    // If email changed, we need to move the record
+    if(oldProfile.email !== updatedProfile.email) {
+        if(users[updatedProfile.email]) {
+            toast({ title: "Update Failed", description: "The new email is already in use.", variant: "destructive" });
+            return;
+        }
+        users[updatedProfile.email] = users[oldProfile.email];
+        delete users[oldProfile.email];
+    }
+    
+    if(users[updatedProfile.email]) {
+        users[updatedProfile.email].profile = updatedProfile;
+        localStorage.setItem('magicmug-users', JSON.stringify(users));
+    }
+
+
     setUserProfile(updatedProfile);
     
     window.dispatchEvent(new StorageEvent('storage', {
-      key: 'magicmug-user',
+      key: 'magicmug-currentUser',
       oldValue: JSON.stringify(oldProfile),
       newValue: JSON.stringify(updatedProfile),
       storageArea: localStorage,
@@ -233,9 +263,11 @@ export default function ProfilePage() {
             <>
               <CardTitle className="text-3xl">{userProfile.name}</CardTitle>
               <CardDescription className="text-lg text-muted-foreground">{userProfile.email}</CardDescription>
-              <CardDescription className="text-md text-muted-foreground flex items-center justify-center gap-2 mt-1">
-                <Home className="h-4 w-4"/> {userProfile.address || 'No address set'}
-              </CardDescription>
+              {userProfile.phone && (
+                <CardDescription className="text-md text-muted-foreground flex items-center justify-center gap-2 mt-1">
+                  <Phone className="h-4 w-4"/> {userProfile.phone}
+                </CardDescription>
+              )}
               <Button onClick={handleEditDetailsToggle} variant="outline" size="sm" className="mt-2 mx-auto">
                 <UserCog className="mr-2 h-4 w-4" /> Edit Profile
               </Button>
@@ -264,14 +296,15 @@ export default function ProfilePage() {
                  {editErrors.email && <p className="text-sm text-destructive mt-1">{editErrors.email}</p>}
               </div>
               <div>
-                <Label htmlFor="profileAddress" className="font-semibold">Address</Label>
-                 <Textarea 
-                  id="profileAddress" 
-                  value={editableAddress} 
-                  onChange={(e) => setEditableAddress(e.target.value)}
+                <Label htmlFor="profilePhone" className="font-semibold">Phone</Label>
+                 <Input 
+                  id="profilePhone" 
+                  type="tel"
+                  value={editablePhone} 
+                  onChange={(e) => setEditablePhone(e.target.value)}
                   className="mt-1"
                 />
-                {editErrors.address && <p className="text-sm text-destructive mt-1">{editErrors.address}</p>}
+                {editErrors.phone && <p className="text-sm text-destructive mt-1">{editErrors.phone}</p>}
               </div>
               <div className="flex gap-2 justify-end pt-2">
                 <Button onClick={handleEditDetailsToggle} variant="outline">
@@ -293,7 +326,7 @@ export default function ProfilePage() {
                 <div key={allergen.id} className="flex items-center space-x-3 p-2 border rounded-md hover:bg-muted/50 transition-colors">
                   <Checkbox 
                     id={`profile-allergy-${allergen.id}`}
-                    checked={selectedAllergies.includes(allergen.label)}
+                    checked={(selectedAllergies || []).includes(allergen.label)}
                     onCheckedChange={(checked) => handleAllergyChange(allergen.label, checked)}
                     className="h-5 w-5"
                   />
@@ -420,3 +453,5 @@ function RatingForm({ orderId, existingRating, onSubmit }: RatingFormProps) {
         </form>
     )
 }
+
+    

@@ -2,7 +2,7 @@
 "use client";
 
 import Link from 'next/link';
-import { ShoppingCart, User, LogOut, UserCircle, Coffee } from 'lucide-react';
+import { ShoppingCart, User, LogOut, UserCircle, Coffee, ShieldCheck } from 'lucide-react';
 import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState, useCallback } from 'react';
@@ -26,42 +26,41 @@ export function Header() {
   const router = useRouter();
   const pathname = usePathname(); 
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [userName, setUserName] = useState<string | null>(null);
 
   const updateAuthState = useCallback(() => {
-    const currentIsLoggedInStorage = localStorage.getItem('magicmug-isLoggedIn') === 'true';
-    let determinedIsLoggedIn = false;
-    let determinedUserName: string | null = null;
+    const userLoggedIn = localStorage.getItem('magicmug-isLoggedIn') === 'true';
+    const adminLoggedIn = localStorage.getItem('magicmug-isAdminLoggedIn') === 'true';
+    
+    setIsLoggedIn(userLoggedIn);
+    setIsAdmin(adminLoggedIn);
 
-    if (currentIsLoggedInStorage) {
-      const storedUser = localStorage.getItem('magicmug-user');
+    if (userLoggedIn) {
+      const storedUser = localStorage.getItem('magicmug-currentUser');
       if (storedUser) {
         try {
           const profile: UserProfile = JSON.parse(storedUser);
-          determinedUserName = profile.name;
-          determinedIsLoggedIn = true;
+          setUserName(profile.name);
         } catch (error) {
           console.error("Failed to parse user profile from localStorage in Header", error);
-          localStorage.removeItem('magicmug-user');
+          // Clear invalid data
+          localStorage.removeItem('magicmug-currentUser');
           localStorage.removeItem('magicmug-isLoggedIn');
-          determinedIsLoggedIn = false; 
-          determinedUserName = null;
+          setIsLoggedIn(false);
+          setUserName(null);
         }
-      } else {
-        localStorage.removeItem('magicmug-isLoggedIn');
-        determinedIsLoggedIn = false;
       }
+    } else {
+        setUserName(null);
     }
-    
-    setIsLoggedIn(determinedIsLoggedIn);
-    setUserName(determinedUserName);
   }, []); 
 
   useEffect(() => {
     updateAuthState(); 
 
     const handleStorageChange = (event: StorageEvent) => {
-      if (event.key === 'magicmug-isLoggedIn' || event.key === 'magicmug-user') {
+      if (['magicmug-isLoggedIn', 'magicmug-isAdminLoggedIn', 'magicmug-currentUser'].includes(event.key || '')) {
         updateAuthState();
       }
     };
@@ -76,27 +75,17 @@ export function Header() {
   }, [pathname, updateAuthState]); 
 
   const handleLogout = () => {
-    setIsLoggedIn(false); 
-    setUserName(null);   
-    const oldUserName = localStorage.getItem('magicmug-user');
     localStorage.removeItem('magicmug-isLoggedIn');
-    localStorage.removeItem('magicmug-user');
+    localStorage.removeItem('magicmug-isAdminLoggedIn');
+    localStorage.removeItem('magicmug-currentUser');
     
-    // Dispatch storage events to notify other tabs/components if necessary
-    window.dispatchEvent(new StorageEvent('storage', {
-      key: 'magicmug-isLoggedIn', 
-      oldValue: 'true',
-      newValue: null,
-      storageArea: localStorage,
-    }));
-    if (oldUserName) {
-        window.dispatchEvent(new StorageEvent('storage', {
-          key: 'magicmug-user',
-          oldValue: oldUserName, 
-          newValue: null,
-          storageArea: localStorage,
-        }));
-    }
+    // Use the update function to ensure state changes are picked up
+    updateAuthState();
+
+    // Dispatch storage events to notify other tabs/components
+    window.dispatchEvent(new StorageEvent('storage', { key: 'magicmug-isLoggedIn' }));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'magicmug-isAdminLoggedIn' }));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'magicmug-currentUser' }));
 
     router.push('/auth');
   };
@@ -106,7 +95,6 @@ export function Header() {
       <div className="container mx-auto px-4 py-3 flex justify-between items-center">
         <Link href="/" className="flex items-center gap-2 text-2xl font-bold text-primary" style={{filter: `drop-shadow(0 0 4px hsl(var(--accent)))`}}>
           <div className="w-8 h-8">
-            {/* Using JourneyLogo with stage 'bean' for a consistent small logo */}
             <JourneyLogo stage='bean' isStatic={true} />
           </div>
           <span>Bean Voyage</span>
@@ -117,12 +105,6 @@ export function Header() {
               <Button variant="ghost" className="px-2 sm:px-4">Menu</Button>
             </Link>
           )}
-
-          <Link href="/cafe/dashboard" legacyBehavior passHref>
-            <Button variant="outline" size="sm" className="hidden sm:flex">
-              <Coffee className="mr-2 h-4 w-4" /> Cafe Admin
-            </Button>
-          </Link>
 
           {isLoggedIn && (
             <Link href="/cart" legacyBehavior passHref>
@@ -140,7 +122,7 @@ export function Header() {
           <ThemeToggle />
           <LanguageToggle /> 
 
-          {isLoggedIn ? (
+          {isLoggedIn && !isAdmin && (
              <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="flex items-center gap-2 px-2 sm:px-3">
@@ -157,12 +139,6 @@ export function Header() {
                     <span>Profile</span>
                   </DropdownMenuItem>
                 </Link>
-                 <Link href="/cafe/dashboard" passHref legacyBehavior>
-                  <DropdownMenuItem className="cursor-pointer sm:hidden">
-                    <Coffee className="mr-2 h-4 w-4" />
-                    <span>Cafe Admin</span>
-                  </DropdownMenuItem>
-                </Link>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive">
                   <LogOut className="mr-2 h-4 w-4" />
@@ -170,8 +146,42 @@ export function Header() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-          ) : (
-            <Link href="/auth" legacyBehavior passHref>
+          )}
+
+          {isAdmin && (
+             <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="flex items-center gap-2 px-2 sm:px-3">
+                        <ShieldCheck size={24} />
+                        <span className="hidden sm:inline">Admin</span>
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                    <DropdownMenuLabel>Admin Panel</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <Link href="/cafe/dashboard" passHref legacyBehavior>
+                        <DropdownMenuItem className="cursor-pointer">
+                            <Coffee className="mr-2 h-4 w-4" />
+                            <span>Dashboard</span>
+                        </DropdownMenuItem>
+                    </Link>
+                     <Link href="/cafe/menu" passHref legacyBehavior>
+                        <DropdownMenuItem className="cursor-pointer">
+                            <User className="mr-2 h-4 w-4" />
+                            <span>Manage Menu</span>
+                        </DropdownMenuItem>
+                    </Link>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive">
+                        <LogOut className="mr-2 h-4 w-4" />
+                        <span>Logout</span>
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+          
+          {!isLoggedIn && !isAdmin && (
+             <Link href="/auth" legacyBehavior passHref>
               <Button variant="outline" className="px-3 sm:px-4">Login</Button>
             </Link>
           )}
@@ -180,3 +190,5 @@ export function Header() {
     </header>
   );
 }
+
+    

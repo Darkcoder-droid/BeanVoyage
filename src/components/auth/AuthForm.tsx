@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from "@/components/ui/checkbox"
-import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
@@ -28,17 +27,21 @@ const signupSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
   email: z.string().email({ message: "Invalid email address." }),
   password: z.string().min(6, { message: "Password must be at least 6 characters." }),
-  address: z.string().min(10, { message: "Please enter a valid address." }),
+  phone: z.string().optional(),
   allergies: z.array(z.string()).optional(),
 });
 
 const loginSchema = z.object({
-  email: z.string().email({ message: "Invalid email address." }),
-  password: z.string().min(6, { message: "Password must be at least 6 characters." }),
+  identifier: z.string().min(1, { message: "Email or Admin ID is required." }),
+  password: z.string().min(1, { message: "Password is required." }),
 });
 
 type SignupFormValues = z.infer<typeof signupSchema>;
 type LoginFormValues = z.infer<typeof loginSchema>;
+
+const ADMIN_ID = '121212';
+const ADMIN_PASS = '121212';
+
 
 export function AuthForm() {
   const { toast } = useToast();
@@ -51,7 +54,7 @@ export function AuthForm() {
       name: '',
       email: '',
       password: '',
-      address: '',
+      phone: '',
       allergies: [],
     },
   });
@@ -59,7 +62,7 @@ export function AuthForm() {
   const loginForm = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: '',
+      identifier: '',
       password: '',
     },
   });
@@ -74,41 +77,98 @@ export function AuthForm() {
     const userProfile: UserProfile = {
       name: data.name,
       email: data.email,
-      address: data.address,
+      phone: data.phone,
       allergies: selectedAllergies,
     };
+    
     // In a real app, passwords would be hashed and securely stored.
-    // For this demo, we're only storing profile info.
-    localStorage.setItem('magicmug-user', JSON.stringify(userProfile));
+    // We also need to store the password for our mock login.
+    const userRecord = {
+        profile: userProfile,
+        password: data.password
+    };
+
+    // To support multiple users, we store them in an object with email as key
+    const usersJSON = localStorage.getItem('magicmug-users') || '{}';
+    const users = JSON.parse(usersJSON);
+    
+    if (users[data.email]) {
+        toast({ title: "Signup Failed", description: "An account with this email already exists.", variant: "destructive" });
+        return;
+    }
+
+    users[data.email] = userRecord;
+
+    localStorage.setItem('magicmug-users', JSON.stringify(users));
+    localStorage.setItem('magicmug-currentUser', JSON.stringify(userProfile)); // Set the current user
     localStorage.setItem('magicmug-isLoggedIn', 'true');
+
     toast({ title: "Signup Successful!", description: "Welcome to Magic Mug!" });
     router.push('/menu');
   };
 
   const onLoginSubmit: SubmitHandler<LoginFormValues> = (data) => {
-    const storedUser = localStorage.getItem('magicmug-user');
-    if (storedUser) {
-      const userProfile: UserProfile = JSON.parse(storedUser);
-      if (userProfile.email === data.email) { // Mock password check
+    // Admin Login Check
+    if (data.identifier === ADMIN_ID && data.password === ADMIN_PASS) {
+      localStorage.setItem('magicmug-isAdminLoggedIn', 'true');
+      toast({ title: "Admin Login Successful!", description: "Welcome, Admin!" });
+      router.push('/cafe/dashboard');
+      return;
+    }
+
+    // User Login Check
+    const usersJSON = localStorage.getItem('magicmug-users');
+    if (usersJSON) {
+      const users = JSON.parse(usersJSON);
+      const userRecord = users[data.identifier]; // Assuming identifier is email for users
+
+      if (userRecord && userRecord.password === data.password) {
+        localStorage.setItem('magicmug-currentUser', JSON.stringify(userRecord.profile));
         localStorage.setItem('magicmug-isLoggedIn', 'true');
         toast({ title: "Login Successful!", description: "Welcome back!" });
         router.push('/menu');
         return;
       }
     }
-    toast({ title: "Login Failed", description: "Invalid email or password.", variant: "destructive" });
+
+    toast({ title: "Login Failed", description: "Invalid credentials.", variant: "destructive" });
   };
 
   return (
-    <Tabs defaultValue="signup" className="w-full max-w-lg">
+    <Tabs defaultValue="login" className="w-full max-w-lg">
       <TabsList className="grid w-full grid-cols-2">
-        <TabsTrigger value="signup">Sign Up</TabsTrigger>
         <TabsTrigger value="login">Login</TabsTrigger>
+        <TabsTrigger value="signup">Sign Up</TabsTrigger>
       </TabsList>
+      
+      <TabsContent value="login">
+        <Card>
+          <CardHeader>
+            <CardTitle>Login</CardTitle>
+            <CardDescription>Enter your email or Admin ID to login.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-6">
+              <div className="space-y-2">
+                <Label htmlFor="identifier">Email or Admin ID</Label>
+                <Input id="identifier" {...loginForm.register('identifier')} />
+                {loginForm.formState.errors.identifier && <p className="text-sm text-destructive">{loginForm.formState.errors.identifier.message}</p>}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="password-login">Password</Label>
+                <Input id="password-login" type="password" {...loginForm.register('password')} />
+                {loginForm.formState.errors.password && <p className="text-sm text-destructive">{loginForm.formState.errors.password.message}</p>}
+              </div>
+              <Button type="submit" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground">Login</Button>
+            </form>
+          </CardContent>
+        </Card>
+      </TabsContent>
+
       <TabsContent value="signup">
         <Card>
           <CardHeader>
-            <CardTitle>Create an Account</CardTitle>
+            <CardTitle>Create a Customer Account</CardTitle>
             <CardDescription>Enter your details to join Magic Mug.</CardDescription>
           </CardHeader>
           <CardContent>
@@ -128,15 +188,13 @@ export function AuthForm() {
                 <Input id="password-signup" type="password" {...signupForm.register('password')} />
                 {signupForm.formState.errors.password && <p className="text-sm text-destructive">{signupForm.formState.errors.password.message}</p>}
               </div>
-               <div className="space-y-2">
-                <Label htmlFor="address">Address</Label>
-                <Textarea id="address" {...signupForm.register('address')} />
-                {signupForm.formState.errors.address && <p className="text-sm text-destructive">{signupForm.formState.errors.address.message}</p>}
+              <div className="space-y-2">
+                <Label htmlFor="phone">Phone Number (Optional)</Label>
+                <Input id="phone" type="tel" {...signupForm.register('phone')} />
               </div>
               
               <div className="space-y-4">
-                <Label className="text-base font-semibold">Allergy Information</Label>
-                <p className="text-sm text-muted-foreground">Please select any allergies you have from the list below. This will help us suggest suitable items from the Starbucks India menu.</p>
+                <Label className="text-base font-semibold">Allergy Information (Optional)</Label>
                 {allergensList.map(allergen => (
                   <div key={allergen.id} className="flex items-center space-x-2">
                     <Checkbox 
@@ -156,29 +214,8 @@ export function AuthForm() {
           </CardContent>
         </Card>
       </TabsContent>
-      <TabsContent value="login">
-        <Card>
-          <CardHeader>
-            <CardTitle>Login</CardTitle>
-            <CardDescription>Welcome back! Please enter your details.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-6">
-              <div className="space-y-2">
-                <Label htmlFor="email-login">Email</Label>
-                <Input id="email-login" type="email" {...loginForm.register('email')} />
-                {loginForm.formState.errors.email && <p className="text-sm text-destructive">{loginForm.formState.errors.email.message}</p>}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="password-login">Password</Label>
-                <Input id="password-login" type="password" {...loginForm.register('password')} />
-                {loginForm.formState.errors.password && <p className="text-sm text-destructive">{loginForm.formState.errors.password.message}</p>}
-              </div>
-              <Button type="submit" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground">Login</Button>
-            </form>
-          </CardContent>
-        </Card>
-      </TabsContent>
     </Tabs>
   );
 }
+
+    
