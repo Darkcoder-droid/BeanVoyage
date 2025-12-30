@@ -8,167 +8,157 @@ import { PaymentProcessing } from '@/components/checkout/PaymentProcessing';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { CheckCircle2, PartyPopper } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { UserProfile, Order, CartItem } from '@/lib/types';
+import { Invoice } from '@/components/checkout/Invoice';
 
 function ConfirmationContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { cartItems: liveCartItems, clearCart } = useCart();
+  const { clearCart } = useCart();
   
-  const [paymentMethod, setPaymentMethod] = useState<string | null>(null);
-  const [total, setTotal] = useState<string | null>(null);
-  const [tableNumber, setTableNumber] = useState<number | null>(null);
+  // We need to get the cart items from the time the order was placed,
+  // because the live cart will be cleared. We'll pass this via a temporary state.
+  const [orderForInvoice, setOrderForInvoice] = useState<Order | null>(null);
+
   const [isProcessing, setIsProcessing] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-  const [cartItemsAtOrderTime, setCartItemsAtOrderTime] = useState<CartItem[]>([]);
 
-  const initialSetupDone = useRef(false);
+  // This ref helps prevent multiple order saves on re-renders
   const orderSavedRef = useRef(false);
 
   useEffect(() => {
+    // Only run this logic once on component mount.
+    if (orderSavedRef.current) return;
+
     const methodQuery = searchParams.get('paymentMethod');
     const orderTotalQuery = searchParams.get('total');
-    const storedUser = localStorage.getItem('magicmug-currentUser');
+    
+    // Retrieve transient state if navigation happened
+    const tempOrderState = sessionStorage.getItem('magicmug-temp-order');
+    
+    if (!methodQuery || !orderTotalQuery || !tempOrderState) {
+        // If essential data is missing, we can't proceed. Redirect.
+        if (!showConfirmation) {
+             router.push('/menu');
+        }
+        return;
+    }
 
-    if (storedUser) {
-        try {
-            setUserProfile(JSON.parse(storedUser));
-        } catch (e) { console.error("Error parsing user for confirmation page", e); }
+    const { userProfile, cartItems } = JSON.parse(tempOrderState);
+    
+    if (cartItems.length === 0) {
+        router.push('/menu');
+        return;
     }
     
-    setPaymentMethod(methodQuery);
-    setTotal(orderTotalQuery);
+    const tableNumber = Math.floor(Math.random() * 20) + 1;
 
-    if (!methodQuery || !orderTotalQuery) {
-      if (!initialSetupDone.current && !isProcessing && !showConfirmation) { 
-         router.push('/menu');
-      }
-      return;
+    // Start payment processing for card payments
+    if (methodQuery === 'card') {
+        setIsProcessing(true);
     }
 
-    if (!initialSetupDone.current) {
-        setTableNumber(Math.floor(Math.random() * 20) + 1);
-        if (liveCartItems.length > 0) {
-             setCartItemsAtOrderTime([...liveCartItems]);
-        }
-
-        if (methodQuery === 'card') {
-            setIsProcessing(true);
-        }
-        initialSetupDone.current = true;
-    }
-  }, [searchParams, liveCartItems, router, isProcessing, showConfirmation]);
-
-
-  useEffect(() => {
-    if (showConfirmation || orderSavedRef.current) return; 
-
-    const canProceedToSave = 
-        userProfile && 
-        paymentMethod && 
-        total && 
-        cartItemsAtOrderTime.length > 0 && 
-        initialSetupDone.current;
-
-    if (canProceedToSave) {
-        if (paymentMethod === 'card' && isProcessing) {
-            return;
-        }
-
-        const saveOrder = async () => {
-          const orderToSave: Order = {
-              orderId: new Date().toISOString() + '-' + Math.random().toString(36).substr(2, 9),
-              userEmail: userProfile.email,
-              items: cartItemsAtOrderTime.map(item => ({ 
-                  id: item.id,
-                  name: item.name,
-                  quantity: item.quantity,
-                  price: item.price,
-                  category: item.category,
-                  size: item.size,
-                  milkType: item.milkType,
-              })),
-              totalPrice: parseFloat(total!), 
-              paymentMethod: paymentMethod as 'card' | 'cash',
-              tableNumber: tableNumber || undefined,
-              orderDate: new Date().toISOString(),
-          };
-
-          try {
-              const existingOrdersJSON = localStorage.getItem('magicmug-orders');
-              const existingOrders: Order[] = existingOrdersJSON ? JSON.parse(existingOrdersJSON) : [];
-              existingOrders.push(orderToSave);
-              localStorage.setItem('magicmug-orders', JSON.stringify(existingOrders));
-              console.log("Order saved:", orderToSave.orderId);
-              
-              clearCart(); 
-              orderSavedRef.current = true; 
-              setShowConfirmation(true); 
-          } catch (error) {
-              console.error("Failed to save order to localStorage", error);
-              setShowConfirmation(true); 
-          }
+    const finalizeOrder = () => {
+        const orderToSave: Order = {
+            orderId: new Date().toISOString() + '-' + Math.random().toString(36).substr(2, 9),
+            userEmail: userProfile.email,
+            items: cartItems.map((item: CartItem) => ({ 
+                id: item.id,
+                name: item.name,
+                quantity: item.quantity,
+                price: item.price,
+                category: item.category,
+                size: item.size,
+                milkType: item.milkType,
+            })),
+            totalPrice: parseFloat(orderTotalQuery!), 
+            paymentMethod: methodQuery as 'card' | 'cash',
+            tableNumber: tableNumber,
+            orderDate: new Date().toISOString(),
         };
-        
-        if (!orderSavedRef.current) { 
-           saveOrder();
+
+        try {
+            const existingOrdersJSON = localStorage.getItem('magicmug-orders');
+            const existingOrders: Order[] = existingOrdersJSON ? JSON.parse(existingOrdersJSON) : [];
+            existingOrders.push(orderToSave);
+            localStorage.setItem('magicmug-orders', JSON.stringify(existingOrders));
+            
+            setOrderForInvoice(orderToSave);
+            clearCart(); 
+            sessionStorage.removeItem('magicmug-temp-order'); // Clean up temp state
+            orderSavedRef.current = true; 
+            setShowConfirmation(true); 
+
+        } catch (error) {
+            console.error("Failed to save order to localStorage", error);
+            // Still show confirmation but maybe with an error message in a real app
+            setOrderForInvoice(orderToSave); // show invoice even if save failed
+            setShowConfirmation(true); 
         }
+    };
+    
+    if (methodQuery === 'card' && isProcessing) {
+      // The onComplete handler for payment processing will call this.
+    } else {
+      finalizeOrder();
     }
-  }, [
-    userProfile, paymentMethod, total, cartItemsAtOrderTime, isProcessing, tableNumber, 
-    clearCart, showConfirmation 
-  ]);
+
+    // This function will be called by the PaymentProcessing component when it's done.
+    const handleCardPaymentComplete = () => {
+      setIsProcessing(false);
+      finalizeOrder();
+    };
+
+    // If card payment, the processing component handles the next step.
+    if (methodQuery === 'card') {
+      const paymentProcessor = document.getElementById('payment-processor');
+      if(paymentProcessor) {
+        // A bit of a hacky way to attach the handler, but works for this scenario
+        (paymentProcessor as any).onComplete = handleCardPaymentComplete;
+      }
+    }
+    
+  }, [searchParams, router, clearCart, isProcessing, showConfirmation]);
 
   const handleCardPaymentComplete = () => {
-    setIsProcessing(false); 
+      setIsProcessing(false);
+      // The useEffect will re-run now that isProcessing is false and finalize the order.
+      // We trigger a re-run by slightly changing a dependency it already has.
+      router.replace(window.location.pathname + '?' + searchParams.toString() + '&processed=true');
   };
 
   if (isProcessing) {
-    return <PaymentProcessing onComplete={handleCardPaymentComplete} />;
+    return <div id="payment-processor"><PaymentProcessing onComplete={handleCardPaymentComplete} /></div>;
   }
 
-  if (!showConfirmation || !paymentMethod || !tableNumber) {
+  if (!showConfirmation || !orderForInvoice) {
     return (
       <div className="flex justify-center items-center min-h-[calc(100vh-300px)]">
-        <p>Loading confirmation...</p>
+        <p>Generating your order confirmation...</p>
       </div>
     );
   }
 
   return (
     <div className="flex flex-col items-center justify-center text-center py-10">
-      <Card className="w-full max-w-md shadow-xl">
-        <CardHeader className="items-center">
-          <PartyPopper className="h-16 w-16 text-accent mb-4" />
-          <CardTitle className="text-3xl text-primary">Order Confirmed!</CardTitle>
-          <CardDescription className="text-lg">Thank you for your purchase at Magic Mug.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-xl">
-            Your order total was: <span className="font-semibold text-primary">₹{parseFloat(total || "0").toFixed(2)}</span>
-          </p>
-          <p className="text-lg">
-            Please proceed to <span className="font-bold text-accent">Table {tableNumber}</span>.
-          </p>
-          {paymentMethod === 'cash' && (
-            <p className="text-md font-semibold p-3 bg-accent/20 text-accent-foreground rounded-md">
-              Please pay at the counter when you collect your order.
-            </p>
-          )}
-          {paymentMethod === 'card' && (
-             <p className="text-md font-semibold p-3 bg-green-100 text-green-700 rounded-md flex items-center justify-center gap-2">
-              <CheckCircle2 className="h-5 w-5"/> Payment Successful!
-            </p>
-          )}
-          <Link href="/menu" passHref>
-            <Button size="lg" className="mt-6 w-full bg-primary hover:bg-primary/90">
-              Back to Menu
+       <div className="mb-8 print:hidden">
+         <PartyPopper className="h-16 w-16 text-accent mb-4 mx-auto" />
+         <h1 className="text-3xl font-bold text-primary">Order Confirmed!</h1>
+         <p className="text-lg text-muted-foreground">Thank you for your purchase. Here is your receipt.</p>
+       </div>
+       
+       <Invoice order={orderForInvoice} />
+
+        <div className="mt-8 flex gap-4 print:hidden">
+            <Button size="lg" className="bg-primary hover:bg-primary/90" onClick={() => window.print()}>
+              Print Receipt
             </Button>
-          </Link>
-        </CardContent>
-      </Card>
+            <Link href="/menu" passHref>
+                <Button size="lg" variant="outline">
+                Back to Menu
+                </Button>
+            </Link>
+        </div>
     </div>
   );
 }
@@ -180,5 +170,3 @@ export default function ConfirmationPage() {
     </Suspense>
   );
 }
-
-    

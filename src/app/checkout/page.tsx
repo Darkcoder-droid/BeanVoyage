@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -10,14 +11,26 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { CreditCard, Landmark, ShoppingCart } from 'lucide-react'; // Landmark for cash/counter
+import { CreditCard, Landmark, ShoppingCart } from 'lucide-react';
+import type { UserProfile } from '@/lib/types';
+
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { cartItems, totalPrice, clearCart } = useCart();
+  const { cartItems, totalPrice } = useCart();
   const { toast } = useToast();
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'cash'>('card');
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isCartChecked, setIsCartChecked] = useState(false);
+
+  useEffect(() => {
+    // On mount, get user profile
+    const storedUser = localStorage.getItem('magicmug-currentUser');
+    if (storedUser) {
+        setUserProfile(JSON.parse(storedUser));
+    }
+  }, []);
+
 
   useEffect(() => {
     if (cartItems !== undefined) { 
@@ -46,6 +59,12 @@ export default function CheckoutPage() {
   }
 
   const handleConfirmOrder = () => {
+    if (!userProfile) {
+        toast({ title: "Error", description: "Could not find user profile. Please log in again.", variant: 'destructive'});
+        router.push('/auth');
+        return;
+    }
+
     if (paymentMethod === 'card') {
       const cardNumber = (document.getElementById('cardNumber') as HTMLInputElement)?.value;
       const expiryDate = (document.getElementById('expiryDate') as HTMLInputElement)?.value;
@@ -60,6 +79,14 @@ export default function CheckoutPage() {
       }
     }
     
+    // Store necessary info in sessionStorage to survive the redirect
+    sessionStorage.setItem('magicmug-temp-order', JSON.stringify({
+        userProfile,
+        cartItems,
+        total: totalPrice,
+        paymentMethod,
+    }));
+
     router.push(`/confirmation?paymentMethod=${paymentMethod}&total=${totalPrice}`);
   };
 
