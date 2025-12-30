@@ -25,25 +25,24 @@ export default function WelcomePage() {
   const router = useRouter();
   const [scrollPosition, setScrollPosition] = useState(0);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [authCheckCompleted, setAuthCheckCompleted] = useState(false);
   const journeyStage = scrollPosition > 150 ? 'mug' : 'bean';
 
   useEffect(() => {
     // Check login status on mount
     const userLoggedIn = localStorage.getItem('magicmug-isLoggedIn') === 'true';
     setIsLoggedIn(userLoggedIn);
-
-    // Redirect if logged in
-    if (userLoggedIn) {
-      router.push('/menu');
-    }
+    setAuthCheckCompleted(true); // Mark that we've checked auth status
 
     const handleScroll = () => {
       setScrollPosition(window.scrollY);
     };
 
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [router]);
+    if (!userLoggedIn) {
+        window.addEventListener('scroll', handleScroll);
+        return () => window.removeEventListener('scroll', handleScroll);
+    }
+  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem('magicmug-isLoggedIn');
@@ -51,12 +50,13 @@ export default function WelcomePage() {
     localStorage.removeItem('magicmug-currentUser');
     window.dispatchEvent(new StorageEvent('storage', { key: 'magicmug-isLoggedIn' }));
     setIsLoggedIn(false);
-    // After logout, we are on the welcome page, so no need to redirect.
-    // The component will re-render to the logged-out view.
   };
+  
+  if (!authCheckCompleted) {
+    return null; // Render nothing until we've checked the auth status
+  }
 
-  // If check is not complete or if user is logged in, show a blank page or loader
-  // This prevents the welcome page from flashing before the redirect happens.
+  // If user is logged in, show a different UI instead of the welcome screen.
   if (isLoggedIn) {
      return (
         <div className="flex flex-col items-center justify-center text-center h-[60vh]">
