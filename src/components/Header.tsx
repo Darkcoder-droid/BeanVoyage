@@ -1,7 +1,8 @@
+
 "use client";
 
 import Link from 'next/link';
-import { ShoppingCart, User, LogOut, UserCircle } from 'lucide-react';
+import { ShoppingCart, User, LogOut, UserCircle, Coffee } from 'lucide-react';
 import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState, useCallback } from 'react';
@@ -149,6 +150,13 @@ export function Header() {
                     <span>Profile</span>
                   </DropdownMenuItem>
                 </Link>
+                <Link href="/cafe/dashboard" passHref legacyBehavior>
+                  <DropdownMenuItem className="cursor-pointer">
+                    <Coffee className="mr-2 h-4 w-4" />
+                    <span>Cafe Admin</span>
+                  </DropdownMenuItem>
+                </Link>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive">
                   <LogOut className="mr-2 h-4 w-4" />
                   <span>Logout</span>
