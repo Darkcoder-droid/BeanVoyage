@@ -148,7 +148,10 @@ export default function WelcomePage() {
               </p>
 
               {/* Cozy Theme Toggle */}
-              <div className="flex items-center space-x-3 bg-card/50 backdrop-blur-sm p-3 rounded-full border border-border mb-6">
+              <div
+                className="flex items-center space-x-3 bg-card/50 backdrop-blur-sm p-3 rounded-full border border-border mb-6"
+                onClick={(e) => e.stopPropagation()} // Stop click from bubbling up
+              >
                 <Sun className={cn("h-5 w-5 transition-colors", theme === 'light' ? 'text-accent' : 'text-muted-foreground')} />
                 <Switch
                   id="theme-toggle"
