@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { JourneyLogo } from '@/components/JourneyLogo';
-import { ArrowDown, LogOut, ShieldAlert } from 'lucide-react';
+import { ArrowDown, LogOut, Sun, Moon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   AlertDialog,
@@ -19,12 +19,37 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 
 export default function WelcomePage() {
   const router = useRouter();
   const [scrollPosition, setScrollPosition] = useState(0);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const journeyStage = scrollPosition > 150 ? 'mug' : 'bean';
+
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+
+  // Set initial theme based on localStorage or system preference
+  useEffect(() => {
+    const storedTheme = localStorage.getItem('magicmug-theme') as 'light' | 'dark' | null;
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const initialTheme = storedTheme || (prefersDark ? 'dark' : 'light');
+    setTheme(initialTheme);
+  }, []);
+
+  // Apply theme to the document
+  useEffect(() => {
+    if (theme === 'dark') {
+      document.documentElement.classList.add('dark');
+      document.documentElement.style.colorScheme = 'dark';
+    } else {
+      document.documentElement.classList.remove('dark');
+      document.documentElement.style.colorScheme = 'light';
+    }
+    localStorage.setItem('magicmug-theme', theme);
+  }, [theme]);
+
 
   useEffect(() => {
     const userLoggedIn = localStorage.getItem('magicmug-isLoggedIn') === 'true';
@@ -118,9 +143,23 @@ export default function WelcomePage() {
               >
                 Welcome to Bean Voyage
               </h1>
-              <p className="text-xl text-muted-foreground mb-8 max-w-md">
+              <p className="text-xl text-muted-foreground mb-6 max-w-md">
                 Your journey from bean to mug begins now.
               </p>
+
+              {/* Cozy Theme Toggle */}
+              <div className="flex items-center space-x-3 bg-card/50 backdrop-blur-sm p-3 rounded-full border border-border mb-6">
+                <Sun className={cn("h-5 w-5 transition-colors", theme === 'light' ? 'text-accent' : 'text-muted-foreground')} />
+                <Switch
+                  id="theme-toggle"
+                  checked={theme === 'dark'}
+                  onCheckedChange={(checked) => setTheme(checked ? 'dark' : 'light')}
+                  aria-label="Toggle between light and dark mode"
+                />
+                <Moon className={cn("h-5 w-5 transition-colors", theme === 'dark' ? 'text-accent' : 'text-muted-foreground')} />
+              </div>
+
+
               <div className="flex flex-col items-center animate-bounce">
                 <span className="text-sm text-accent">Scroll to Begin</span>
                 <ArrowDown className="h-6 w-6 text-accent" />
