@@ -113,21 +113,28 @@ export function Header() {
         </Link>
         <nav className="flex items-center gap-1 sm:gap-2">
           {isLoggedIn && (
-            <>
-              <Link href="/menu" legacyBehavior passHref>
-                <Button variant="ghost" className="px-2 sm:px-4">Menu</Button>
-              </Link>
-              <Link href="/cart" legacyBehavior passHref>
-                <Button variant="ghost" className="relative px-2 sm:px-3">
-                  <ShoppingCart size={24} />
-                  {totalItems > 0 && (
-                    <span className="absolute -top-2 -right-2 bg-accent text-accent-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center shadow-[0_0_8px_hsl(var(--accent))]">
-                      {totalItems}
-                    </span>
-                  )}
-                </Button>
-              </Link>
-            </>
+            <Link href="/menu" legacyBehavior passHref>
+              <Button variant="ghost" className="px-2 sm:px-4">Menu</Button>
+            </Link>
+          )}
+
+          <Link href="/cafe/dashboard" legacyBehavior passHref>
+            <Button variant="outline" size="sm" className="hidden sm:flex">
+              <Coffee className="mr-2 h-4 w-4" /> Cafe Admin
+            </Button>
+          </Link>
+
+          {isLoggedIn && (
+            <Link href="/cart" legacyBehavior passHref>
+              <Button variant="ghost" className="relative px-2 sm:px-3">
+                <ShoppingCart size={24} />
+                {totalItems > 0 && (
+                  <span className="absolute -top-2 -right-2 bg-accent text-accent-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center shadow-[0_0_8px_hsl(var(--accent))]">
+                    {totalItems}
+                  </span>
+                )}
+              </Button>
+            </Link>
           )}
           
           <ThemeToggle />
@@ -150,8 +157,8 @@ export function Header() {
                     <span>Profile</span>
                   </DropdownMenuItem>
                 </Link>
-                <Link href="/cafe/dashboard" passHref legacyBehavior>
-                  <DropdownMenuItem className="cursor-pointer">
+                 <Link href="/cafe/dashboard" passHref legacyBehavior>
+                  <DropdownMenuItem className="cursor-pointer sm:hidden">
                     <Coffee className="mr-2 h-4 w-4" />
                     <span>Cafe Admin</span>
                   </DropdownMenuItem>
@@ -165,7 +172,7 @@ export function Header() {
             </DropdownMenu>
           ) : (
             <Link href="/auth" legacyBehavior passHref>
-              <Button variant="outline" className="px-3 sm:px-4">Login/Signup</Button>
+              <Button variant="outline" className="px-3 sm:px-4">Login</Button>
             </Link>
           )}
         </nav>
