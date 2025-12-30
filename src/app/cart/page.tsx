@@ -1,28 +1,30 @@
-
 "use client";
 
 import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
-import { Trash2, MinusCircle, PlusCircle, ShoppingCart, Utensils, GlassWater, ShoppingBag as MerchIcon, HelpCircle } from 'lucide-react'; // Renamed ShoppingBag to MerchIcon for clarity
+import { Trash2, MinusCircle, PlusCircle, ShoppingCart, Utensils, Coffee, Sandwich, Salad, IceCream } from 'lucide-react';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 
 export default function CartPage() {
   const { cartItems, removeFromCart, updateQuantity, totalItems, totalPrice } = useCart();
 
-  const ItemIcon = ({ itemType }: { itemType?: string }) => {
+  const ItemIcon = ({ category }: { category?: string }) => {
     const iconProps = { className: "h-10 w-10 text-primary/80 shrink-0", "aria-hidden": true };
-    switch (itemType) {
-      case 'drink':
-        return <GlassWater {...iconProps} />;
-      case 'food':
-        return <Utensils {...iconProps} />;
-      case 'merchandise':
-        return <MerchIcon {...iconProps} />;
+    switch (category) {
+      case 'Coffee':
+      case 'Tea':
+        return <Coffee {...iconProps} />;
+      case 'Bakery':
+        return <IceCream {...iconProps} />;
+      case 'Sandwiches':
+        return <Sandwich {...iconProps} />;
+      case 'Salads':
+        return <Salad {...iconProps} />;
       default:
-        return <HelpCircle {...iconProps} />;
+        return <Utensils {...iconProps} />;
     }
   };
 
@@ -49,11 +51,11 @@ export default function CartPage() {
           {cartItems.map((item) => (
             <Card key={item.id} className="flex flex-col sm:flex-row items-start sm:items-center p-4 shadow-sm">
               <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-md flex items-center justify-center shrink-0 mb-4 sm:mb-0 sm:mr-6 bg-muted/30">
-                <ItemIcon itemType={item.itemType} />
+                <ItemIcon category={item.category} />
               </div>
               <div className="flex-grow text-center sm:text-left">
                 <h2 className="text-lg font-semibold text-primary">{item.name}</h2>
-                <p className="text-sm text-muted-foreground">Price: ₹{item.priceInRupees.toFixed(2)}</p>
+                <p className="text-sm text-muted-foreground">Price: ₹{item.price.toFixed(2)}</p>
                 {item.size && <p className="text-xs text-muted-foreground">Size: {item.size}</p>}
                 {item.milkType && <p className="text-xs text-muted-foreground">Milk: {item.milkType}</p>}
               </div>

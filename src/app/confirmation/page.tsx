@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, Suspense, useRef } from 'react';
@@ -85,7 +84,8 @@ function ConfirmationContent() {
                   id: item.id,
                   name: item.name,
                   quantity: item.quantity,
-                  priceInRupees: item.priceInRupees,
+                  price: item.price,
+                  category: item.category,
                   size: item.size,
                   milkType: item.milkType,
               })),

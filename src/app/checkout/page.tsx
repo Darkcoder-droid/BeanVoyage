@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -21,24 +20,17 @@ export default function CheckoutPage() {
   const [isCartChecked, setIsCartChecked] = useState(false);
 
   useEffect(() => {
-    // This effect helps ensure we don't evaluate cartItems.length
-    // until the CartContext has had a chance to load from localStorage.
-    // cartItems itself will be [] initially, then potentially populated.
-    // We consider the cart "checked" once cartItems is no longer undefined (it's initialized as [] by context).
-    // A more sophisticated CartContext might provide its own isLoading flag.
-    if (cartItems !== undefined) { // cartItems is always defined as [] initially by the context
+    if (cartItems !== undefined) { 
       setIsCartChecked(true);
     }
   }, [cartItems]);
 
 
   if (!isCartChecked) {
-    // Waiting for CartContext to initialize and provide cartItems
     return <p className="text-center py-10">Loading cart details...</p>;
   }
 
   if (cartItems.length === 0) {
-    // Cart is confirmed to be empty after context load
     return (
       <div className="flex flex-col items-center justify-center text-center py-20 min-h-[calc(100vh-300px)]">
         <ShoppingCart size={64} className="mx-auto mb-6 text-muted-foreground" />
@@ -84,9 +76,9 @@ export default function CheckoutPage() {
             <h3 className="text-lg font-semibold mb-2">Items</h3>
             <ul className="space-y-2">
               {cartItems.map(item => (
-                <li key={item.id} className="flex justify-between text-sm"> {/* Ensure item.id is unique */}
+                <li key={item.id} className="flex justify-between text-sm">
                   <span>{item.name} x {item.quantity}</span>
-                  <span>₹{(item.priceInRupees * item.quantity).toFixed(2)}</span>
+                  <span>₹{(item.price * item.quantity).toFixed(2)}</span>
                 </li>
               ))}
             </ul>

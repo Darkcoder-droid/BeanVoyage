@@ -1,13 +1,12 @@
-
 "use client";
 
-import type { CartItem, MenuItem } from '@/lib/types';
+import type { CartItem, CafeMenuItem } from '@/lib/types';
 import { generateCartItemId } from '@/lib/utils'; // Import from utils
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
 interface CartContextType {
   cartItems: CartItem[];
-  addToCart: (item: MenuItem, options?: { size?: string; milkType?: string }) => void;
+  addToCart: (item: Pick<CafeMenuItem, 'name'|'category'|'id'> & { price: number }, options?: { size?: string; milkType?: string }) => void;
   removeFromCart: (itemId: string) => void;
   updateQuantity: (itemId: string, quantity: number) => void;
   clearCart: () => void;
@@ -25,7 +24,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     if (storedCart) {
       try {
         const parsedCart = JSON.parse(storedCart);
-        // Basic validation to ensure parsedCart is an array
         if (Array.isArray(parsedCart)) {
           setCartItems(parsedCart);
         } else {
@@ -45,7 +43,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     localStorage.setItem('magicmug-cart', JSON.stringify(cartItems));
   }, [cartItems]);
 
-  const addToCart = (item: MenuItem, options?: { size?: string; milkType?: string }) => {
+  const addToCart = (item: Pick<CafeMenuItem, 'name'|'category'|'id'> & { price: number }, options?: { size?: string; milkType?: string }) => {
     setCartItems((prevItems) => {
       const cartItemId = generateCartItemId(item.name, options);
       const existingItem = prevItems.find((cartItem) => cartItem.id === cartItemId);
@@ -57,7 +55,15 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             : cartItem
         );
       }
-      return [...prevItems, { ...item, id: cartItemId, quantity: 1, size: options?.size, milkType: options?.milkType }];
+      return [...prevItems, { 
+        id: cartItemId, 
+        name: item.name,
+        price: item.price,
+        category: item.category,
+        quantity: 1, 
+        size: options?.size, 
+        milkType: options?.milkType 
+      }];
     });
   };
 
@@ -83,7 +89,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }
 
   const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0);
-  const totalPrice = cartItems.reduce((sum, item) => sum + item.priceInRupees * item.quantity, 0);
+  const totalPrice = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
   return (
     <CartContext.Provider value={{ cartItems, addToCart, removeFromCart, updateQuantity, clearCart, totalItems, totalPrice }}>

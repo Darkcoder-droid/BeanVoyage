@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, useCallback } from 'react';
@@ -202,7 +201,6 @@ export default function ProfilePage() {
     const allRatingsJSON = localStorage.getItem('magicmug-ratings');
     let allRatings: Rating[] = allRatingsJSON ? JSON.parse(allRatingsJSON) : [];
     
-    // Remove existing rating for this order if it exists, then add new one
     allRatings = allRatings.filter(r => r.orderId !== orderId);
     allRatings.push(newRating);
     
@@ -316,17 +314,6 @@ export default function ProfilePage() {
           <Separator />
 
           <div className="space-y-3">
-            <h3 className="text-xl font-semibold text-primary flex items-center"><ListChecks className="mr-2 h-5 w-5" /> Customized Menu</h3>
-            <Link href="/menu" passHref>
-                <Button variant="default" className="bg-accent hover:bg-accent/90 text-accent-foreground">
-                    Go to My Menu
-                </Button>
-            </Link>
-          </div>
-
-          <Separator />
-
-          <div className="space-y-3">
             <h3 className="text-xl font-semibold text-primary flex items-center"><ShoppingBag className="mr-2 h-5 w-5" /> Order History</h3>
             {orderHistory.length === 0 ? (
               <p className="text-md text-muted-foreground">You have no past orders.</p>
@@ -354,7 +341,7 @@ export default function ProfilePage() {
                                 <li key={`${item.id}-${index}`} className="p-2 border-b last:border-b-0">
                                     <div className="flex justify-between">
                                         <span>{item.name} (x{item.quantity})</span>
-                                        <span>₹{(item.priceInRupees * item.quantity).toFixed(2)}</span>
+                                        <span>₹{(item.price * item.quantity).toFixed(2)}</span>
                                     </div>
                                     {(item.size || item.milkType) && (
                                         <p className="text-xs text-muted-foreground pl-1">
